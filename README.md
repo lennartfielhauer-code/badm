@@ -59,9 +59,14 @@ Optional attributes: `data-primary="#ff0066"` (override color), `data-lang="en"`
 | `ANTHROPIC_WORKSPACE_ID` | – | only needed for keys not scoped to a workspace |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | e.g. `claude-haiku-5-5` for cheaper/faster answers |
 | `CLAUDE_EFFORT` | `low` | `low` / `medium` / `high` |
+| `ADMIN_TOKEN` | – | if set, starting a crawl requires this password (header `X-Admin-Token`) |
+| `RATE_CHAT_PER_MINUTE` / `RATE_CHAT_PER_DAY` | `10` / `100` | questions per visitor IP |
+| `RATE_SITE_PER_DAY` | `1000` | questions per site per day – the hard cost cap |
+| `RATE_CRAWL_PER_HOUR` | `5` | crawls per IP |
+| `TRUST_PROXY` | `false` | set `true` behind a reverse proxy so limits use the real visitor IP |
 
 ## Known limitations / next steps
 
 - Search is keyword-based: a German question about an English site retrieves poorly. Next step: multilingual embeddings.
 - No JavaScript rendering: sites that render content only client-side (pure SPAs) yield little text. Next step: Playwright.
-- No auth/rate limiting on the API, no persistence of chat logs.
+- Rate limits live in memory: they reset on restart and don't work across multiple server processes. No persistence of chat logs.

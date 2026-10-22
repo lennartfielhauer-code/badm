@@ -22,7 +22,7 @@
 <main>
   <h1>Site Chatbot</h1>
   <p class="sub">Website-URL eingeben → Inhalte & Design werden ausgelesen → Snippet einbinden.</p>
-  <form id="f"><input id="url" placeholder="https://example.com" required><button>Chatbot erstellen</button></form>
+  <form id="f"><input id="url" placeholder="https://example.com" required><input id="token" type="password" placeholder="Admin-Passwort (falls gesetzt)" autocomplete="current-password"><button>Chatbot erstellen</button></form>
   <div id="out"></div>
 </main>
 <script>
@@ -32,9 +32,14 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 document.getElementById("f").onsubmit = async (e) => {
   e.preventDefault();
   const url = document.getElementById("url").value.trim();
-  const { id } = await fetch("/api/sites", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
-  }).then((r) => r.json());
+  const resp = await fetch("/api/sites", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Admin-Token": document.getElementById("token").value },
+    body: JSON.stringify({ url }),
+  });
+  if (resp.status === 401) return (out.innerHTML = `<div class="card">Falsches Admin-Passwort.</div>`);
+  if (resp.status === 429) return (out.innerHTML = `<div class="card">Zu viele Crawls – bitte später nochmal versuchen.</div>`);
+  const { id } = await resp.json();
   poll(id);
 };
 

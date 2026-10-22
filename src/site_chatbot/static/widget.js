@@ -17,6 +17,7 @@
       open: "Chat öffnen",
       close: "Chat schließen",
       error: "Da ist etwas schiefgelaufen. Bitte versuche es nochmal.",
+      rateLimited: "Du hast gerade sehr viele Fragen gestellt. Bitte warte kurz und versuch es dann nochmal.",
       powered: "KI-Assistent · Antworten können Fehler enthalten",
     },
     en: {
@@ -26,6 +27,7 @@
       open: "Open chat",
       close: "Close chat",
       error: "Something went wrong. Please try again.",
+      rateLimited: "You've sent a lot of questions just now. Please wait a moment and try again.",
       powered: "AI assistant · answers may contain mistakes",
     },
   };
@@ -182,6 +184,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messages: history.slice(-20) }),
         });
+        if (resp.status === 429) throw new Error("rate");
         if (!resp.ok) throw new Error(resp.status);
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
@@ -195,7 +198,7 @@
         }
         history.push({ role: "assistant", content: answer });
       } catch (err) {
-        bot.innerHTML = renderMarkdown(t.error);
+        bot.innerHTML = renderMarkdown(err.message === "rate" ? t.rateLimited : t.error);
         history.pop();
       } finally {
         sendBtn.disabled = false;

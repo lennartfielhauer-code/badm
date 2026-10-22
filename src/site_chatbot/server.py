@@ -2,22 +2,27 @@
 
 from __future__ import annotations
 
+import os
+import secrets
 from pathlib import Path
 
 import anthropic
 import httpx
 from bs4 import BeautifulSoup
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import store
+from . import ratelimit, store
 from .chat import answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
 
 STATIC = Path(__file__).resolve().parent / "static"
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
+# Behind a reverse proxy (e.g. on Render/Railway) the real visitor IP is in X-Forwarded-For.
+TRUST_PROXY = os.getenv("TRUST_PROXY", "").lower() in ("1", "true", "yes")
 
 app = FastAPI(title="Site Chatbot")
 # The widget is embedded on foreign websites, so the chat API must accept cross-origin calls.
@@ -31,15 +36,31 @@ class SiteRequest(BaseModel):
 
 class Message(BaseModel):
     role: str = Field(pattern="^(user|assistant)$")
-    content: str = Field(max_length=4000)
+    content: str = Field(max_length=2000)
 
 
 class ChatRequest(BaseModel):
-    messages: list[Message] = Field(min_length=1, max_length=30)
+    messages: list[Message] = Field(min_length=1, max_length=20)
+
+
+def client_ip(request: Request) -> str:
+    if TRUST_PROXY and (forwarded := request.headers.get("x-forwarded-for")):
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def enforce(*buckets: tuple[str, str]) -> None:
+    if (retry_after := ratelimit.check(*buckets)) is not None:
+        raise HTTPException(429, "Too many requests", headers={"Retry-After": str(retry_after)})
 
 
 @app.post("/api/sites")
-def create_site(req: SiteRequest, background: BackgroundTasks) -> dict:
+def create_site(
+    req: SiteRequest, request: Request, background: BackgroundTasks, x_admin_token: str = Header(default="")
+) -> dict:
+    if ADMIN_TOKEN and not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(401, "Invalid admin token")
+    enforce(("crawl_ip_hour", client_ip(request)))
     site_id = store.site_id_for(req.url)
     background.add_task(ingest, req.url, req.max_pages)
     return {"id": site_id, "status": "crawling"}
@@ -54,12 +75,14 @@ def get_site(site_id: str) -> dict:
 
 
 @app.post("/api/chat/{site_id}")
-def chat(site_id: str, req: ChatRequest) -> StreamingResponse:
+def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
     site = store.load_site(site_id)
     if not site or site.get("status") != "ready":
         raise HTTPException(404, "Site not ready")
     if req.messages[-1].role != "user":
         raise HTTPException(400, "Last message must be from the user")
+    ip = client_ip(request)
+    enforce(("chat_ip_minute", ip), ("chat_ip_day", ip), ("chat_site_day", site_id))
 
     def generate():
         try:
