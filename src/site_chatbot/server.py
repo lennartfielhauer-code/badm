@@ -92,6 +92,10 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
         except anthropic.APIError as exc:
             log.error("Claude API error: %s", exc)
             yield "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
+        except Exception:
+            # E.g. missing API key in the environment; never break the stream with a traceback.
+            log.exception("Chat failed")
+            yield "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
 
     return StreamingResponse(generate(), media_type="text/plain; charset=utf-8")
 
