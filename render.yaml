@@ -1,4 +1,5 @@
 # Render Blueprint: New → Blueprint → select this repo. Secrets marked `sync: false` are asked for on creation.
+# To use Claude instead: set LLM_PROVIDER=anthropic and add ANTHROPIC_API_KEY (+ ANTHROPIC_WORKSPACE_ID) in the dashboard.
 services:
   - type: web
     name: site-chatbot
@@ -14,10 +15,6 @@ services:
       - key: LLM_PROVIDER
         value: gemini
       - key: GEMINI_API_KEY
-        sync: false
-      - key: ANTHROPIC_API_KEY
-        sync: false
-      - key: ANTHROPIC_WORKSPACE_ID
         sync: false
       - key: ADMIN_TOKEN
         sync: false
