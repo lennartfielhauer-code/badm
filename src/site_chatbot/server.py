@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import ratelimit, store
-from .chat import answer_stream
+from .chat import RESET, answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
 
@@ -86,16 +86,19 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
     ip = client_ip(request)
     enforce(("chat_ip_minute", ip), ("chat_ip_day", ip), ("chat_site_day", site_id))
 
+    unavailable = RESET + "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
+
     def generate():
+        # Errors may happen mid-answer; RESET makes the widget replace the partial text with the notice.
         try:
             yield from answer_stream(site_id, [m.model_dump() for m in req.messages])
         except anthropic.APIError as exc:
             log.error("Claude API error: %s", exc)
-            yield "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
+            yield unavailable
         except Exception:
-            # E.g. missing API key in the environment; never break the stream with a traceback.
+            # E.g. provider overloaded or missing API key; never break the stream with a traceback.
             log.exception("Chat failed")
-            yield "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
+            yield unavailable
 
     return StreamingResponse(generate(), media_type="text/plain; charset=utf-8")
 

@@ -15,6 +15,8 @@ EFFORT = os.getenv("CLAUDE_EFFORT", "low")
 GEMINI_MODELS = os.getenv("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")
 # Sites up to this size are sent to the model in full instead of searching for excerpts.
 FULL_CONTEXT_MAX_CHARS = int(os.getenv("FULL_CONTEXT_MAX_CHARS") or 200_000)
+# Sent in the text stream to tell the widget to discard the partial answer (a retry follows).
+RESET = "\x1e"
 REFUSAL = "\n\nSorry, I can't help with that request. / Entschuldigung, dabei kann ich nicht helfen."
 
 SYSTEM_PROMPT = """You are the website assistant for "{name}". You help visitors of {url} with their questions.
@@ -126,7 +128,9 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
                     yield REFUSAL
             return
         except errors.APIError as exc:
-            # Never restart an answer that already began, and give up after the last model.
             retryable = exc.code == 429 or isinstance(exc, errors.ServerError)
-            if produced or not retryable or i == len(GEMINI_MODELS) - 1:
+            if not retryable or i == len(GEMINI_MODELS) - 1:
                 raise
+            if produced:
+                # Failed mid-answer: the next model answers from scratch, the widget drops the partial text.
+                yield RESET

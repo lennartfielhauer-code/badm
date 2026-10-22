@@ -192,7 +192,10 @@
           const { done, value } = await reader.read();
           if (done) break;
           answer += decoder.decode(value, { stream: true });
-          bot.innerHTML = renderMarkdown(answer);
+          // "\x1e" = server discarded the partial answer (retry with another model, or an error notice).
+          const reset = answer.lastIndexOf("\x1e");
+          if (reset !== -1) answer = answer.slice(reset + 1);
+          bot.innerHTML = answer ? renderMarkdown(answer) : '<span class="typing"><span></span><span></span><span></span></span>';
           // Follow the answer, but stop once its start would scroll out of view.
           msgs.scrollTop = Math.min(msgs.scrollHeight, bot.offsetTop - msgs.offsetTop - 12);
         }
