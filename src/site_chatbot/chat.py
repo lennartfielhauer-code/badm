@@ -1,18 +1,21 @@
-"""Answers visitor questions with Claude, grounded in the retrieved website chunks."""
+"""Answers visitor questions with an LLM (Claude or Gemini), grounded in the website's content."""
 
 from __future__ import annotations
 
 import os
 from collections.abc import Iterator
 
-import anthropic
-
 from . import store
 
+PROVIDER = os.getenv("LLM_PROVIDER", "anthropic").lower()
 MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 EFFORT = os.getenv("CLAUDE_EFFORT", "low")
-# Sites up to this size are sent to Claude in full (and cached) instead of searching for excerpts.
+# Tried in order: the free tier allows only a few requests per minute *per model*, so when one model
+# is rate-limited (429) or overloaded (503) the next one answers.
+GEMINI_MODELS = os.getenv("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")
+# Sites up to this size are sent to the model in full instead of searching for excerpts.
 FULL_CONTEXT_MAX_CHARS = int(os.getenv("FULL_CONTEXT_MAX_CHARS") or 200_000)
+REFUSAL = "\n\nSorry, I can't help with that request. / Entschuldigung, dabei kann ich nicht helfen."
 
 SYSTEM_PROMPT = """You are the website assistant for "{name}". You help visitors of {url} with their questions.
 
@@ -22,15 +25,6 @@ Rules:
 - Always reply in the language of the visitor's last message (German or English; default to {lang}).
 - Be friendly, concise and concrete. Use short paragraphs or bullet points. No headings.
 - When helpful, link the relevant page as a Markdown link using the URL of the page."""
-
-
-def _client() -> anthropic.Anthropic:
-    headers = {}
-    # Keys not scoped to a workspace must name one per request.
-    if workspace := os.getenv("ANTHROPIC_WORKSPACE_ID"):
-        headers["anthropic-workspace-id"] = workspace
-    # A visitor is waiting: fail after a minute (one retry) instead of the SDK's 10-minute default.
-    return anthropic.Anthropic(default_headers=headers, timeout=60.0, max_retries=1)
 
 
 def _format_context(chunks: list[dict]) -> str:
@@ -53,20 +47,39 @@ def answer_stream(site_id: str, history: list[dict]) -> Iterator[str]:
     pages = store.load_pages(site_id)
     if pages and sum(len(p["text"]) for p in pages) <= FULL_CONTEXT_MAX_CHARS:
         # Whole site in the system prompt: nothing gets lost to retrieval, and the
-        # unchanged prefix is cached across questions.
-        system = [
-            {"type": "text", "text": rules},
-            {"type": "text", "text": _format_context(pages), "cache_control": {"type": "ephemeral"}},
-        ]
+        # unchanged prefix can be cached across questions.
+        site_context = _format_context(pages)
         messages.append({"role": "user", "content": question})
     else:
         # Include the previous user turn so follow-ups like "and how much does it cost?" still retrieve well.
         prev_user = next((m["content"] for m in reversed(history[:-1]) if m["role"] == "user"), "")
         chunks = store.search(site_id, f"{prev_user} {question}")
-        system = rules
+        site_context = None
         messages.append({"role": "user", "content": f"{_format_context(chunks)}\n\nVisitor question: {question}"})
 
-    with _client().beta.messages.stream(
+    if PROVIDER == "gemini":
+        yield from _stream_gemini(rules, site_context, messages)
+    else:
+        yield from _stream_claude(rules, site_context, messages)
+
+
+def _stream_claude(rules: str, site_context: str | None, messages: list[dict]) -> Iterator[str]:
+    import anthropic
+
+    headers = {}
+    # Keys not scoped to a workspace must name one per request.
+    if workspace := os.getenv("ANTHROPIC_WORKSPACE_ID"):
+        headers["anthropic-workspace-id"] = workspace
+    # A visitor is waiting: fail after a minute (one retry) instead of the SDK's 10-minute default.
+    client = anthropic.Anthropic(default_headers=headers, timeout=60.0, max_retries=1)
+
+    system: str | list[dict] = rules
+    if site_context:
+        system = [
+            {"type": "text", "text": rules},
+            {"type": "text", "text": site_context, "cache_control": {"type": "ephemeral"}},
+        ]
+    with client.beta.messages.stream(
         model=MODEL,
         max_tokens=4000,
         system=system,
@@ -78,4 +91,42 @@ def answer_stream(site_id: str, history: list[dict]) -> Iterator[str]:
         yield from stream.text_stream
         final = stream.get_final_message()
     if final.stop_reason == "refusal":
-        yield "\n\nSorry, I can't help with that request. / Entschuldigung, dabei kann ich nicht helfen."
+        yield REFUSAL
+
+
+def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -> Iterator[str]:
+    from google import genai
+    from google.genai import errors, types
+
+    client = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        # No SDK-internal retries: on a rate limit we switch to the next model instead of waiting.
+        http_options=types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=1)),
+    )
+    contents = [
+        types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
+        for m in messages
+    ]
+    config = types.GenerateContentConfig(
+        system_instruction=f"{rules}\n\n{site_context}" if site_context else rules,
+        max_output_tokens=4000,
+        # Thinking eats into max_output_tokens and adds latency; a FAQ bot needs little of it.
+        thinking_config=types.ThinkingConfig(thinking_level="low"),
+    )
+
+    for i, model in enumerate(GEMINI_MODELS):
+        produced = False
+        try:
+            for chunk in client.models.generate_content_stream(model=model, contents=contents, config=config):
+                if chunk.text:
+                    produced = True
+                    yield chunk.text
+                finish = chunk.candidates[0].finish_reason if chunk.candidates else None
+                if finish and finish.name in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST"):
+                    yield REFUSAL
+            return
+        except errors.APIError as exc:
+            # Never restart an answer that already began, and give up after the last model.
+            retryable = exc.code == 429 or isinstance(exc, errors.ServerError)
+            if produced or not retryable or i == len(GEMINI_MODELS) - 1:
+                raise
