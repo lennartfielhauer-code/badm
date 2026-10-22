@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+import time
 import xml.etree.ElementTree as ET
 from collections import deque
 from dataclasses import dataclass, asdict
 from urllib.parse import urljoin, urldefrag, urlparse
+from urllib.robotparser import RobotFileParser
 
 import httpx
 from bs4 import BeautifulSoup
@@ -15,6 +17,7 @@ USER_AGENT = "SiteChatbotCrawler/0.1 (+uni project)"
 SKIP_EXT = re.compile(
     r"\.(jpg|jpeg|png|gif|svg|webp|ico|pdf|zip|mp4|mp3|webm|css|js|json|xml|woff2?|ttf)$", re.I
 )
+MAX_CRAWL_DELAY = 5.0
 NOISE_TAGS = ["script", "style", "noscript", "svg", "iframe", "form", "nav", "footer", "header", "aside"]
 
 
@@ -55,9 +58,30 @@ def _extract(html: str, url: str) -> tuple[Page, list[str]]:
     return Page(url=url, title=title, lang=lang, text=text), links
 
 
-def _sitemap_urls(client: httpx.Client, base: str) -> list[str]:
+class CrawlBlocked(Exception):
+    """Raised when robots.txt forbids crawling the start URL."""
+
+
+def load_robots(client: httpx.Client, base: str) -> RobotFileParser:
+    """Fetches robots.txt following RFC 9309: missing (4xx) allows all, unreachable (5xx/network) allows nothing."""
+    robots = RobotFileParser(urljoin(base, "/robots.txt"))
     try:
-        resp = client.get(urljoin(base, "/sitemap.xml"))
+        resp = client.get(robots.url)
+    except httpx.HTTPError:
+        robots.disallow_all = True
+        return robots
+    if resp.status_code >= 500:
+        robots.disallow_all = True
+    elif resp.status_code >= 400:
+        robots.allow_all = True
+    else:
+        robots.parse(resp.text.splitlines())
+    return robots
+
+
+def _sitemap_urls(client: httpx.Client, sitemap_url: str) -> list[str]:
+    try:
+        resp = client.get(sitemap_url)
         if resp.status_code != 200:
             return []
         root = ET.fromstring(resp.content)
@@ -78,20 +102,34 @@ def _sitemap_urls(client: httpx.Client, base: str) -> list[str]:
     return urls
 
 
-def crawl(start_url: str, max_pages: int = 50, on_progress=None) -> list[Page]:
+def crawl(start_url: str, max_pages: int = 50, on_progress=None) -> tuple[list[Page], dict]:
+    """Returns the crawled pages and stats ({"blocked_by_robots": n, "crawl_delay": s})."""
     root_host = urlparse(start_url).netloc.lower().removeprefix("www.")
     pages: list[Page] = []
     seen: set[str] = set()
+    blocked = 0
 
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=15) as client:
+        robots = load_robots(client, start_url)
+        if not robots.can_fetch(USER_AGENT, start_url):
+            raise CrawlBlocked(f"robots.txt of {start_url} does not allow crawling this page")
+        delay = min(float(robots.crawl_delay(USER_AGENT) or 0), MAX_CRAWL_DELAY)
+
+        sitemaps = robots.site_maps() or [urljoin(start_url, "/sitemap.xml")]
         queue = deque([_normalize(start_url)])
-        queue.extend(_normalize(u) for u in _sitemap_urls(client, start_url) if _same_site(u, root_host))
+        for sitemap in sitemaps[:5]:
+            queue.extend(_normalize(u) for u in _sitemap_urls(client, sitemap) if _same_site(u, root_host))
 
         while queue and len(pages) < max_pages:
             url = queue.popleft()
             if url in seen or SKIP_EXT.search(urlparse(url).path):
                 continue
             seen.add(url)
+            if not robots.can_fetch(USER_AGENT, url):
+                blocked += 1
+                continue
+            if delay:
+                time.sleep(delay)
             try:
                 resp = client.get(url)
             except httpx.HTTPError:
@@ -109,7 +147,7 @@ def crawl(start_url: str, max_pages: int = 50, on_progress=None) -> list[Page]:
                 if link.startswith("http") and _same_site(link, root_host) and link not in seen:
                     queue.append(link)
 
-    return pages
+    return pages, {"blocked_by_robots": blocked, "crawl_delay": delay}
 
 
 def chunk_pages(pages: list[Page], size: int = 1200, overlap: int = 200) -> list[dict]:

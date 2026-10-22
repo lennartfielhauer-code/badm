@@ -25,6 +25,8 @@ def main() -> None:
         site_id = ingest(args.url, args.max_pages, verbose=True)
         site = load_site(site_id)
         print(f"\nDone: {site['pages']} pages, {site['chunks']} chunks")
+        if site["blocked_by_robots"]:
+            print(f"Skipped {site['blocked_by_robots']} URLs disallowed by robots.txt")
         print(f"Theme: {site['theme']}")
         print(f'\nEmbed snippet:\n<script src="http://localhost:8000/widget.js" data-site="{site_id}" defer></script>')
         print(f"Preview: http://localhost:8000/preview/{site_id}")

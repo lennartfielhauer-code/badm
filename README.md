@@ -13,7 +13,7 @@ Visitor ──► widget.js (Shadow DOM, site design) ──► /api/chat ──
 
 | File | Purpose |
 |---|---|
-| `src/site_chatbot/crawler.py` | Follows sitemap and internal links (same domain), extracts page text |
+| `src/site_chatbot/crawler.py` | Follows sitemap and internal links (same domain), respects `robots.txt` (Disallow, Crawl-delay up to 5 s, Sitemap), extracts page text |
 | `src/site_chatbot/design.py` | Reads `theme-color`, CSS variables, button/link colors, body font, logo |
 | `src/site_chatbot/store.py` | Saves sites to `data/<site-id>/`, keyword search (BM25) |
 | `src/site_chatbot/chat.py` | Prompt + Claude call (streaming) |
@@ -65,4 +65,3 @@ Optional attributes: `data-primary="#ff0066"` (override color), `data-lang="en"`
 - Search is keyword-based: a German question about an English site retrieves poorly. Next step: multilingual embeddings.
 - No JavaScript rendering: sites that render content only client-side (pure SPAs) yield little text. Next step: Playwright.
 - No auth/rate limiting on the API, no persistence of chat logs.
-- Respecting `robots.txt` is not yet implemented; only crawl sites you're allowed to.

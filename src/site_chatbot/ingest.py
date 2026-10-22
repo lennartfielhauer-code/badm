@@ -23,10 +23,10 @@ def ingest(url: str, max_pages: int = 50, verbose: bool = False) -> str:
             print(f"  [{count}] {page_url}")
 
     try:
-        meta["theme"] = extract_theme(url)
-        pages = crawl(url, max_pages=max_pages, on_progress=progress)
+        pages, stats = crawl(url, max_pages=max_pages, on_progress=progress)
         chunks = chunk_pages(pages)
-        meta.update(status="ready", pages=len(pages), chunks=len(chunks), updated=time.time())
+        meta["theme"] = extract_theme(url)
+        meta.update(status="ready", pages=len(pages), chunks=len(chunks), updated=time.time(), **stats)
         store.save_site(site_id, meta, chunks)
     except Exception as exc:
         meta.update(status="error", error=str(exc))
