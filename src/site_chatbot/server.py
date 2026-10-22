@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 from pathlib import Path
@@ -20,6 +21,7 @@ from .crawler import USER_AGENT
 from .ingest import ingest
 
 STATIC = Path(__file__).resolve().parent / "static"
+log = logging.getLogger("uvicorn.error")
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
 # Behind a reverse proxy (e.g. on Render/Railway) the real visitor IP is in X-Forwarded-For.
 TRUST_PROXY = os.getenv("TRUST_PROXY", "").lower() in ("1", "true", "yes")
@@ -88,10 +90,15 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
         try:
             yield from answer_stream(site_id, [m.model_dump() for m in req.messages])
         except anthropic.APIError as exc:
-            print(f"Claude API error: {exc}")
+            log.error("Claude API error: %s", exc)
             yield "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
 
     return StreamingResponse(generate(), media_type="text/plain; charset=utf-8")
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
 
 
 @app.get("/widget.js")
