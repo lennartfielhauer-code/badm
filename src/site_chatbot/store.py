@@ -1,4 +1,4 @@
-"""Stores crawled sites on disk and searches their chunks with BM25."""
+"""Stores crawled sites on disk and searches their chunks (BM25 + multilingual embeddings)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
 
+import numpy as np
 from rank_bm25 import BM25Okapi
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 STOPWORDS = set(
     "der die das und oder ein eine einer eines ist sind zu im in am an auf für mit von wie was wer wo "
@@ -28,6 +30,19 @@ def tokenize(text: str) -> list[str]:
     return [t for t in TOKEN_RE.findall(text.lower()) if t not in STOPWORDS and len(t) > 1]
 
 
+@lru_cache(maxsize=1)
+def _embedder():
+    # Imported lazily: loading the model takes a few seconds and ~220 MB on first use.
+    from fastembed import TextEmbedding
+
+    return TextEmbedding(EMBED_MODEL)
+
+
+def embed(texts: list[str]) -> np.ndarray:
+    vectors = np.array(list(_embedder().embed(texts)), dtype=np.float32)
+    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+
+
 def site_dir(site_id: str) -> Path:
     return DATA_DIR / site_id
 
@@ -38,6 +53,8 @@ def save_site(site_id: str, meta: dict, chunks: list[dict] | None = None) -> Non
     (path / "site.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
     if chunks is not None:
         (path / "chunks.json").write_text(json.dumps(chunks, ensure_ascii=False))
+        if chunks:
+            np.save(path / "embeddings.npy", embed([c["title"] + "\n" + c["text"] for c in chunks]))
         _index.cache_clear()
 
 
@@ -47,21 +64,34 @@ def load_site(site_id: str) -> dict | None:
 
 
 @lru_cache(maxsize=32)
-def _index(site_id: str) -> tuple[BM25Okapi, list[dict]] | None:
-    path = site_dir(site_id) / "chunks.json"
-    if not path.exists():
+def _index(site_id: str) -> tuple[BM25Okapi, np.ndarray | None, list[dict]] | None:
+    path = site_dir(site_id)
+    if not (path / "chunks.json").exists():
         return None
-    chunks = json.loads(path.read_text())
+    chunks = json.loads((path / "chunks.json").read_text())
     if not chunks:
         return None
-    return BM25Okapi([tokenize(c["title"] + " " + c["text"]) for c in chunks]), chunks
+    vectors = np.load(path / "embeddings.npy") if (path / "embeddings.npy").exists() else None
+    return BM25Okapi([tokenize(c["title"] + " " + c["text"]) for c in chunks]), vectors, chunks
 
 
-def search(site_id: str, query: str, k: int = 6) -> list[dict]:
+def search(site_id: str, query: str, k: int = 8) -> list[dict]:
+    """Hybrid search: merges keyword (BM25) and semantic rankings with reciprocal rank fusion."""
     index = _index(site_id)
     if index is None:
         return []
-    bm25, chunks = index
-    scores = bm25.get_scores(tokenize(query))
-    ranked = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)
-    return [chunks[i] for i in ranked[:k] if scores[i] > 0]
+    bm25, vectors, chunks = index
+
+    rankings = []
+    bm25_scores = bm25.get_scores(tokenize(query))
+    rankings.append([i for i in np.argsort(-bm25_scores) if bm25_scores[i] > 0])
+    if vectors is not None:
+        # Semantic search matches across languages, e.g. a German question to an English page.
+        rankings.append(list(np.argsort(-(vectors @ embed([query])[0]))))
+
+    fused: dict[int, float] = {}
+    for ranking in rankings:
+        for rank, i in enumerate(ranking[:50]):
+            fused[int(i)] = fused.get(int(i), 0.0) + 1 / (60 + rank)
+    best = sorted(fused, key=fused.get, reverse=True)[:k]
+    return [chunks[i] for i in best]
