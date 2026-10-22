@@ -1,0 +1,18 @@
+# Pings the Render free instance so it doesn't fall asleep (sleeps after 15 min idle).
+# Weekdays ~7-20 h German time only, to stay within GitHub's 2,000 free Action minutes for private repos
+# (each run is billed as a full minute: 5 runs/h x 14 h x ~22 days ≈ 1,540 min/month).
+# Note: GitHub may delay scheduled runs by several minutes under load.
+name: Keep Render awake
+
+on:
+  schedule:
+    - cron: "*/14 5-18 * * 1-5"  # UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping health endpoint
+        run: curl -fsS --max-time 90 --retry 2 https://site-chatbot-4d1l.onrender.com/health
