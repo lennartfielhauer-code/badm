@@ -47,7 +47,8 @@
   function renderMarkdown(md) {
     let html = escapeHtml(md)
       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
     const lines = html.split("\n");
     let out = "", inList = false;
     for (const line of lines) {
@@ -80,7 +81,7 @@
       .head img { width: 32px; height: 32px; object-fit: contain; background: #fff; border-radius: 8px; padding: 3px; }
       .head .title { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .head button { background: none; border: 0; color: inherit; font-size: 22px; cursor: pointer; line-height: 1; padding: 4px; }
-      .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f7f7f8; }
+      .msgs { flex: 1; overflow-y: auto; overflow-anchor: none; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f7f7f8; }
       .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; word-wrap: break-word; }
       .msg p { margin: 0 0 6px; } .msg p:last-child { margin: 0; }
       .msg ul { margin: 4px 0; padding-left: 18px; }
@@ -97,6 +98,12 @@
       form button { border: 0; border-radius: 999px; padding: 0 16px; background: ${t.primary}; color: ${t.text_on_primary}; font: inherit; font-weight: 600; cursor: pointer; }
       form button:disabled { opacity: .5; cursor: default; }
       .foot { font-size: 11px; color: #888; text-align: center; padding: 0 0 8px; background: #fff; }
+      @media (max-width: 480px) {
+        .wrap { right: 16px; left: auto; bottom: 16px; }
+        .panel { position: fixed; inset: 0; width: 100vw; height: 100dvh; border-radius: 0; }
+        .panel:not([hidden]) ~ .bubble { display: none; }
+        input { font-size: 16px; } /* prevents iOS zoom on focus */
+      }
     `;
   }
 
@@ -183,7 +190,8 @@
           if (done) break;
           answer += decoder.decode(value, { stream: true });
           bot.innerHTML = renderMarkdown(answer);
-          msgs.scrollTop = msgs.scrollHeight;
+          // Follow the answer, but stop once its start would scroll out of view.
+          msgs.scrollTop = Math.min(msgs.scrollHeight, bot.offsetTop - msgs.offsetTop - 12);
         }
         history.push({ role: "assistant", content: answer });
       } catch (err) {

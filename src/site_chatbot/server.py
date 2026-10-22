@@ -5,13 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import anthropic
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+import httpx
+from bs4 import BeautifulSoup
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import store
 from .chat import answer_stream
+from .crawler import USER_AGENT
 from .ingest import ingest
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -76,6 +79,24 @@ def widget() -> FileResponse:
 @app.get("/", response_class=HTMLResponse)
 def admin() -> FileResponse:
     return FileResponse(STATIC / "admin.html")
+
+
+@app.get("/preview/{site_id}", response_class=HTMLResponse)
+def preview(site_id: str, request: Request) -> HTMLResponse:
+    """Serves the site's homepage with the widget injected, for demos of sites that forbid framing."""
+    site = store.load_site(site_id)
+    if not site:
+        raise HTTPException(404, "Unknown site")
+    resp = httpx.get(site["url"], headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=15)
+    soup = BeautifulSoup(resp.text, "html.parser")
+    # The site's own CSP would block our widget script.
+    for meta in soup.find_all("meta", attrs={"http-equiv": lambda v: v and v.lower() == "content-security-policy"}):
+        meta.decompose()
+    head = soup.head or soup
+    head.insert(0, soup.new_tag("base", href=str(resp.url)))
+    body = soup.body or soup
+    body.append(soup.new_tag("script", src=f"{request.base_url}widget.js", attrs={"data-site": site_id, "defer": ""}))
+    return HTMLResponse(str(soup))
 
 
 @app.get("/demo/{site_id}", response_class=HTMLResponse)

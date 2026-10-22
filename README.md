@@ -17,7 +17,7 @@ Visitor ──► widget.js (Shadow DOM, site design) ──► /api/chat ──
 | `src/site_chatbot/design.py` | Reads `theme-color`, CSS variables, button/link colors, body font, logo |
 | `src/site_chatbot/store.py` | Saves sites to `data/<site-id>/`, keyword search (BM25) |
 | `src/site_chatbot/chat.py` | Prompt + Claude call (streaming) |
-| `src/site_chatbot/server.py` | FastAPI: admin page, API, widget, demo page |
+| `src/site_chatbot/server.py` | FastAPI: admin page, API, widget, preview/demo pages |
 | `src/site_chatbot/static/widget.js` | The embeddable chat widget |
 
 ## Setup
@@ -38,7 +38,9 @@ uv run site-chatbot crawl https://example.com --max-pages 50
 # 2. Start the server
 uv run site-chatbot serve
 
-# 3. Open the demo: http://localhost:8000/demo/example-com
+# 3. Open the preview: http://localhost:8000/preview/example-com
+#    (the real homepage with the widget injected; /demo/<id> shows the site in an iframe,
+#    which many sites block)
 ```
 
 Embed on any website:
