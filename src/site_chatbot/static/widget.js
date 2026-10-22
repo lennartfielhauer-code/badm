@@ -1,0 +1,201 @@
+/*
+ * Site Chatbot widget.
+ * Embed: <script src="https://YOUR-SERVER/widget.js" data-site="SITE_ID" defer></script>
+ * Optional overrides: data-primary="#ff0066" data-lang="en" data-position="left"
+ */
+(function () {
+  const script = document.currentScript;
+  const siteId = script.dataset.site;
+  const apiBase = new URL(script.src).origin;
+  if (!siteId) return console.warn("[site-chatbot] data-site attribute missing");
+
+  const I18N = {
+    de: {
+      greeting: "Hallo! 👋 Wie kann ich dir helfen? Frag mich alles zu dieser Website.",
+      placeholder: "Deine Frage …",
+      send: "Senden",
+      open: "Chat öffnen",
+      close: "Chat schließen",
+      error: "Da ist etwas schiefgelaufen. Bitte versuche es nochmal.",
+      powered: "KI-Assistent · Antworten können Fehler enthalten",
+    },
+    en: {
+      greeting: "Hi! 👋 How can I help? Ask me anything about this website.",
+      placeholder: "Your question …",
+      send: "Send",
+      open: "Open chat",
+      close: "Close chat",
+      error: "Something went wrong. Please try again.",
+      powered: "AI assistant · answers may contain mistakes",
+    },
+  };
+
+  function pickLang(themeLang) {
+    const candidates = [script.dataset.lang, document.documentElement.lang, navigator.language, themeLang];
+    for (const c of candidates) {
+      const code = (c || "").slice(0, 2).toLowerCase();
+      if (I18N[code]) return code;
+    }
+    return "de";
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  // Minimal, safe Markdown: links, bold, bullet lists, line breaks.
+  function renderMarkdown(md) {
+    let html = escapeHtml(md)
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    const lines = html.split("\n");
+    let out = "", inList = false;
+    for (const line of lines) {
+      const m = line.match(/^\s*[-*•]\s+(.*)/);
+      if (m) {
+        if (!inList) { out += "<ul>"; inList = true; }
+        out += `<li>${m[1]}</li>`;
+      } else {
+        if (inList) { out += "</ul>"; inList = false; }
+        out += line ? `<p>${line}</p>` : "";
+      }
+    }
+    return out + (inList ? "</ul>" : "");
+  }
+
+  function styles(t, position) {
+    const side = position === "left" ? "left" : "right";
+    return `
+      :host { all: initial; }
+      * { box-sizing: border-box; }
+      .wrap { position: fixed; ${side}: 20px; bottom: 20px; z-index: 2147483000; font-family: ${t.font}; font-size: 15px; line-height: 1.45; color: #1f2328; }
+      .bubble { width: 60px; height: 60px; border-radius: 50%; border: 0; cursor: pointer; background: ${t.primary}; color: ${t.text_on_primary};
+        box-shadow: 0 6px 24px rgba(0,0,0,.2); transition: transform .15s; margin-${side}: auto; display: flex; align-items: center; justify-content: center; }
+      .bubble:hover { transform: scale(1.06); }
+      .bubble svg { width: 28px; height: 28px; }
+      .panel { position: absolute; ${side}: 0; bottom: 76px; width: min(380px, calc(100vw - 40px)); height: min(600px, calc(100vh - 120px));
+        background: #fff; border-radius: ${t.radius}; box-shadow: 0 12px 48px rgba(0,0,0,.22); display: flex; flex-direction: column; overflow: hidden; }
+      .panel[hidden] { display: none; }
+      .head { background: ${t.primary}; color: ${t.text_on_primary}; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+      .head img { width: 32px; height: 32px; object-fit: contain; background: #fff; border-radius: 8px; padding: 3px; }
+      .head .title { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .head button { background: none; border: 0; color: inherit; font-size: 22px; cursor: pointer; line-height: 1; padding: 4px; }
+      .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f7f7f8; }
+      .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; word-wrap: break-word; }
+      .msg p { margin: 0 0 6px; } .msg p:last-child { margin: 0; }
+      .msg ul { margin: 4px 0; padding-left: 18px; }
+      .msg a { color: ${t.primary}; }
+      .bot { background: #fff; align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+      .user { background: ${t.primary}; color: ${t.text_on_primary}; align-self: flex-end; border-bottom-right-radius: 4px; }
+      .user a { color: inherit; }
+      .typing { display: inline-flex; gap: 4px; } .typing span { width: 6px; height: 6px; border-radius: 50%; background: #999; animation: b 1s infinite; }
+      .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+      @keyframes b { 0%,80%,100% { opacity: .3 } 40% { opacity: 1 } }
+      form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #eee; background: #fff; }
+      input { flex: 1; border: 1px solid #ddd; border-radius: 999px; padding: 10px 14px; font: inherit; outline: none; color: #1f2328; background: #fff; }
+      input:focus { border-color: ${t.primary}; }
+      form button { border: 0; border-radius: 999px; padding: 0 16px; background: ${t.primary}; color: ${t.text_on_primary}; font: inherit; font-weight: 600; cursor: pointer; }
+      form button:disabled { opacity: .5; cursor: default; }
+      .foot { font-size: 11px; color: #888; text-align: center; padding: 0 0 8px; background: #fff; }
+    `;
+  }
+
+  async function init() {
+    let site;
+    try {
+      site = await fetch(`${apiBase}/api/sites/${siteId}`).then((r) => r.json());
+    } catch (e) {
+      return console.warn("[site-chatbot] could not load site config", e);
+    }
+    const theme = Object.assign({}, site.theme || {});
+    if (script.dataset.primary) theme.primary = script.dataset.primary;
+    const lang = pickLang(theme.lang);
+    const t = I18N[lang];
+
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `
+      <style>${styles(theme, script.dataset.position)}</style>
+      <div class="wrap">
+        <div class="panel" hidden role="dialog" aria-label="${escapeHtml(theme.name || "Chat")}">
+          <div class="head">
+            ${theme.logo ? `<img src="${escapeHtml(theme.logo)}" alt="" onerror="this.remove()">` : ""}
+            <div class="title">${escapeHtml(theme.name || "Assistant")}</div>
+            <button class="close" aria-label="${t.close}">×</button>
+          </div>
+          <div class="msgs" aria-live="polite"></div>
+          <form><input placeholder="${t.placeholder}" maxlength="1000" aria-label="${t.placeholder}"><button type="submit">${t.send}</button></form>
+          <div class="foot">${t.powered}</div>
+        </div>
+        <button class="bubble" aria-label="${t.open}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>`;
+
+    const panel = root.querySelector(".panel");
+    const msgs = root.querySelector(".msgs");
+    const form = root.querySelector("form");
+    const input = root.querySelector("input");
+    const sendBtn = form.querySelector("button");
+    const history = [];
+
+    function addMessage(role, text) {
+      const el = document.createElement("div");
+      el.className = `msg ${role === "user" ? "user" : "bot"}`;
+      el.innerHTML = renderMarkdown(text);
+      msgs.appendChild(el);
+      msgs.scrollTop = msgs.scrollHeight;
+      return el;
+    }
+
+    addMessage("assistant", t.greeting);
+    const toggle = (open) => {
+      panel.hidden = !open;
+      if (open) input.focus();
+    };
+    root.querySelector(".bubble").onclick = () => toggle(panel.hidden);
+    root.querySelector(".close").onclick = () => toggle(false);
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      sendBtn.disabled = true;
+      addMessage("user", question);
+      history.push({ role: "user", content: question });
+
+      const bot = addMessage("assistant", "");
+      bot.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+      let answer = "";
+      try {
+        const resp = await fetch(`${apiBase}/api/chat/${siteId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history.slice(-20) }),
+        });
+        if (!resp.ok) throw new Error(resp.status);
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          answer += decoder.decode(value, { stream: true });
+          bot.innerHTML = renderMarkdown(answer);
+          msgs.scrollTop = msgs.scrollHeight;
+        }
+        history.push({ role: "assistant", content: answer });
+      } catch (err) {
+        bot.innerHTML = renderMarkdown(t.error);
+        history.pop();
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    };
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

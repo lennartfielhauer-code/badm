@@ -1,0 +1,21 @@
+[project]
+name = "site-chatbot"
+version = "0.1.0"
+description = "White-label website chatbot: crawls a site, adopts its design, answers visitor questions with Claude"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.1.0",
+    "beautifulsoup4>=4.15.0",
+    "fastapi>=0.159.1",
+    "httpx>=0.28.1",
+    "python-dotenv>=1.2.4",
+    "rank-bm25>=0.2.2",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.scripts]
+site-chatbot = "site_chatbot.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"

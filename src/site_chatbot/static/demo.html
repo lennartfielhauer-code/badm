@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo · {{SITE_ID}}</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; color: #1f2328; }
+    .bar { padding: 10px 16px; background: #111; color: #fff; font-size: 14px; }
+    .bar a { color: #9cf; }
+    iframe { width: 100%; height: calc(100vh - 40px); border: 0; background: #fff; display: block; }
+  </style>
+</head>
+<body>
+  <div class="bar">Demo-Vorschau für <a href="{{SITE_URL}}" target="_blank">{{SITE_URL}}</a> · Chat-Button unten rechts</div>
+  <!-- Some sites forbid being framed; then only the chat button is visible on a blank page. -->
+  <iframe src="{{SITE_URL}}" title="Website preview"></iframe>
+  <script src="/widget.js" data-site="{{SITE_ID}}" defer></script>
+</body>
+</html>

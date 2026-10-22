@@ -1,0 +1,34 @@
+"""Command line entry point: `site-chatbot crawl <url>` and `site-chatbot serve`."""
+
+from __future__ import annotations
+
+import argparse
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="site-chatbot")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    crawl_cmd = sub.add_parser("crawl", help="Crawl a website and build its chatbot")
+    crawl_cmd.add_argument("url")
+    crawl_cmd.add_argument("--max-pages", type=int, default=50)
+
+    serve_cmd = sub.add_parser("serve", help="Start the API and widget server")
+    serve_cmd.add_argument("--port", type=int, default=8000)
+
+    args = parser.parse_args()
+    if args.command == "crawl":
+        from .ingest import ingest
+        from .store import load_site
+
+        print(f"Crawling {args.url} ...")
+        site_id = ingest(args.url, args.max_pages, verbose=True)
+        site = load_site(site_id)
+        print(f"\nDone: {site['pages']} pages, {site['chunks']} chunks")
+        print(f"Theme: {site['theme']}")
+        print(f'\nEmbed snippet:\n<script src="http://localhost:8000/widget.js" data-site="{site_id}" defer></script>')
+        print(f"Demo: http://localhost:8000/demo/{site_id}")
+    else:
+        import uvicorn
+
+        uvicorn.run("site_chatbot.server:app", host="127.0.0.1", port=args.port, reload=False)
