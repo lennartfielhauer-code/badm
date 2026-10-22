@@ -110,7 +110,9 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
         for m in messages
     ]
     config = types.GenerateContentConfig(
-        system_instruction=f"{rules}\n\n{site_context}" if site_context else rules,
+        # Rules after the (long, often German) site content: Gemini follows what comes last more reliably,
+        # e.g. answering in the visitor's language.
+        system_instruction=f"{site_context}\n\n{rules}" if site_context else rules,
         max_output_tokens=4000,
         # Thinking eats into max_output_tokens and adds latency; a FAQ bot needs little of it.
         thinking_config=types.ThinkingConfig(thinking_level="low"),
