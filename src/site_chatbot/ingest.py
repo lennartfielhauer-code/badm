@@ -27,7 +27,7 @@ def ingest(url: str, max_pages: int = 50, verbose: bool = False) -> str:
         chunks = chunk_pages(pages)
         meta["theme"] = extract_theme(url)
         meta.update(status="ready", pages=len(pages), chunks=len(chunks), updated=time.time(), **stats)
-        store.save_site(site_id, meta, chunks)
+        store.save_site(site_id, meta, chunks, [page.to_dict() for page in pages])
     except Exception as exc:
         meta.update(status="error", error=str(exc))
         store.save_site(site_id, meta)

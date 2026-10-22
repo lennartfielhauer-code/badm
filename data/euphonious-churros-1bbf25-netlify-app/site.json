@@ -1,0 +1,19 @@
+{
+  "id": "euphonious-churros-1bbf25-netlify-app",
+  "url": "https://euphonious-churros-1bbf25.netlify.app/",
+  "status": "ready",
+  "pages": 11,
+  "updated": 1792694381.403038,
+  "theme": {
+    "primary": "#e8a317",
+    "text_on_primary": "#111111",
+    "font": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "radius": "12px",
+    "logo": "https://euphonious-churros-1bbf25.netlify.app/img/logo.svg",
+    "name": "Imkerei Summhügel",
+    "lang": "de"
+  },
+  "chunks": 13,
+  "blocked_by_robots": 0,
+  "crawl_delay": 0.0
+}

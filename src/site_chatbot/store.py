@@ -31,9 +31,20 @@ def tokenize(text: str) -> list[str]:
     return [t for t in TOKEN_RE.findall(text.lower()) if t not in STOPWORDS and len(t) > 1]
 
 
+def embeddings_enabled() -> bool:
+    """Semantic search needs the optional `fastembed` package (extra "semantic") and ~500 MB RAM."""
+    if os.getenv("EMBEDDINGS", "").lower() in ("0", "off", "false"):
+        return False
+    try:
+        import fastembed  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 @lru_cache(maxsize=1)
 def _embedder():
-    # Imported lazily: loading the model takes a few seconds and ~220 MB on first use.
+    # Imported lazily: loading the model takes a few seconds and ~240 MB on first use.
     from fastembed import TextEmbedding
 
     return TextEmbedding(EMBED_MODEL)
@@ -48,15 +59,25 @@ def site_dir(site_id: str) -> Path:
     return DATA_DIR / site_id
 
 
-def save_site(site_id: str, meta: dict, chunks: list[dict] | None = None) -> None:
+def save_site(site_id: str, meta: dict, chunks: list[dict] | None = None, pages: list[dict] | None = None) -> None:
     path = site_dir(site_id)
     path.mkdir(parents=True, exist_ok=True)
     (path / "site.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    if pages is not None:
+        (path / "pages.json").write_text(json.dumps(pages, ensure_ascii=False))
+        load_pages.cache_clear()
     if chunks is not None:
         (path / "chunks.json").write_text(json.dumps(chunks, ensure_ascii=False))
-        if chunks:
+        (path / "embeddings.npy").unlink(missing_ok=True)
+        if chunks and embeddings_enabled():
             np.save(path / "embeddings.npy", embed([c["title"] + "\n" + c["text"] for c in chunks]))
         _index.cache_clear()
+
+
+@lru_cache(maxsize=32)
+def load_pages(site_id: str) -> list[dict] | None:
+    path = site_dir(site_id) / "pages.json"
+    return json.loads(path.read_text()) if path.exists() else None
 
 
 def load_site(site_id: str) -> dict | None:
@@ -72,7 +93,8 @@ def _index(site_id: str) -> tuple[BM25Okapi, np.ndarray | None, list[dict]] | No
     chunks = json.loads((path / "chunks.json").read_text())
     if not chunks:
         return None
-    vectors = np.load(path / "embeddings.npy") if (path / "embeddings.npy").exists() else None
+    has_vectors = (path / "embeddings.npy").exists() and embeddings_enabled()
+    vectors = np.load(path / "embeddings.npy") if has_vectors else None
     return BM25Okapi([tokenize(c["title"] + " " + c["text"]) for c in chunks]), vectors, chunks
 
 
