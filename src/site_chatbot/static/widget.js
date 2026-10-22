@@ -1,7 +1,7 @@
 /*
  * Site Chatbot widget.
  * Embed: <script src="https://YOUR-SERVER/widget.js" data-site="SITE_ID" defer></script>
- * Optional overrides: data-primary="#ff0066" data-lang="en" data-position="left"
+ * Optional overrides: data-primary="#ff0066" data-lang="en" data-position="left" data-bottom="80" (px from the bottom edge)
  */
 (function () {
   const script = document.currentScript;
@@ -66,17 +66,17 @@
     return out + (inList ? "</ul>" : "");
   }
 
-  function styles(t, position) {
+  function styles(t, position, bottom) {
     const side = position === "left" ? "left" : "right";
     return `
       :host { all: initial; }
       * { box-sizing: border-box; }
-      .wrap { position: fixed; ${side}: 20px; bottom: 20px; z-index: 2147483000; font-family: ${t.font}; font-size: 15px; line-height: 1.45; color: #1f2328; }
+      .wrap { position: fixed; ${side}: 20px; bottom: ${bottom}px; z-index: 2147483000; font-family: ${t.font}; font-size: 15px; line-height: 1.45; color: #1f2328; }
       .bubble { width: 60px; height: 60px; border-radius: 50%; border: 0; cursor: pointer; background: ${t.primary}; color: ${t.text_on_primary};
         box-shadow: 0 6px 24px rgba(0,0,0,.2); transition: transform .15s; margin-${side}: auto; display: flex; align-items: center; justify-content: center; }
       .bubble:hover { transform: scale(1.06); }
       .bubble svg { width: 28px; height: 28px; }
-      .panel { position: absolute; ${side}: 0; bottom: 76px; width: min(380px, calc(100vw - 40px)); height: min(600px, calc(100vh - 120px));
+      .panel { position: absolute; ${side}: 0; bottom: 76px; width: min(380px, calc(100vw - 40px)); height: min(600px, calc(100vh - ${bottom + 100}px));
         background: #fff; border-radius: ${t.radius}; box-shadow: 0 12px 48px rgba(0,0,0,.22); display: flex; flex-direction: column; overflow: hidden; }
       .panel[hidden] { display: none; }
       .head { background: ${t.primary}; color: ${t.text_on_primary}; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
@@ -125,7 +125,7 @@
     document.body.appendChild(host);
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `
-      <style>${styles(theme, script.dataset.position)}</style>
+      <style>${styles(theme, script.dataset.position, parseInt(script.dataset.bottom, 10) || 20)}</style>
       <div class="wrap">
         <div class="panel" hidden role="dialog" aria-label="${escapeHtml(theme.name || "Chat")}">
           <div class="head">

@@ -140,6 +140,13 @@ def _pick_name(soup: BeautifulSoup) -> str:
     og = soup.find("meta", property="og:site_name")
     if og and og.get("content"):
         return og["content"].strip()
+    # The brand name usually sits as text inside the logo link, e.g. <a class="logo"><img><span>Name<small>…
+    header = soup.find("header") or soup
+    for el in header.find_all(class_=re.compile(r"logo|brand", re.I)):
+        for text in el.find_all(string=True):
+            # Skip <small> taglines and SVG <title>/<desc> accessibility text.
+            if text.parent.name not in ("small", "script", "style", "title", "desc") and 2 < len(text.strip()) < 60:
+                return text.strip()
     title = soup.title.string if soup.title and soup.title.string else ""
     # "Page title | Brand" -> "Brand"
     parts = re.split(r"\s[|\-–—·]\s", title)
@@ -156,7 +163,8 @@ def extract_theme(url: str) -> dict:
     theme = dict(DEFAULT_THEME)
     if primary := _pick_primary(soup, css):
         theme["primary"] = primary
-        theme["text_on_primary"] = "#111111" if _luminance(_to_rgb(primary)) > 0.45 else "#ffffff"
+        # WCAG contrast: white wins against colors darker than relative luminance ~0.18.
+        theme["text_on_primary"] = "#ffffff" if _luminance(_to_rgb(primary)) < 0.179 else "#111111"
     if font := _pick_font(css):
         theme["font"] = f"{font}, {DEFAULT_THEME['font']}"
     theme["logo"] = _pick_logo(soup, base)

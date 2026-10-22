@@ -96,7 +96,10 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
 
 @app.get("/widget.js")
 def widget() -> FileResponse:
-    return FileResponse(STATIC / "widget.js", media_type="application/javascript")
+    # Revalidate on every load so widget updates reach visitors immediately (ETag keeps it cheap).
+    return FileResponse(
+        STATIC / "widget.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"}
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -118,7 +121,10 @@ def preview(site_id: str, request: Request) -> HTMLResponse:
     head = soup.head or soup
     head.insert(0, soup.new_tag("base", href=str(resp.url)))
     body = soup.body or soup
-    body.append(soup.new_tag("script", src=f"{request.base_url}widget.js", attrs={"data-site": site_id, "defer": ""}))
+    # Widget options can be tried out via the URL, e.g. /preview/<id>?bottom=80&position=left
+    options = {f"data-{k}": v for k, v in request.query_params.items() if k in ("primary", "lang", "position", "bottom")}
+    attrs = {"data-site": site_id, "defer": "", **options}
+    body.append(soup.new_tag("script", src=f"{request.base_url}widget.js", attrs=attrs))
     return HTMLResponse(str(soup))
 
 

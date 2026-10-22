@@ -49,7 +49,7 @@ Embed on any website:
 <script src="http://localhost:8000/widget.js" data-site="example-com" defer></script>
 ```
 
-Optional attributes: `data-primary="#ff0066"` (override color), `data-lang="en"`, `data-position="left"`.
+Optional attributes: `data-primary="#ff0066"` (override color), `data-lang="en"`, `data-position="left"`, `data-bottom="80"` (distance from the bottom edge in px, e.g. to clear other badges). Try them on the preview page: `/preview/<id>?bottom=80&position=left`.
 
 ## Configuration (`.env`)
 

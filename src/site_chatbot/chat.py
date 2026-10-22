@@ -27,7 +27,8 @@ def _client() -> anthropic.Anthropic:
     # Keys not scoped to a workspace must name one per request.
     if workspace := os.getenv("ANTHROPIC_WORKSPACE_ID"):
         headers["anthropic-workspace-id"] = workspace
-    return anthropic.Anthropic(default_headers=headers)
+    # A visitor is waiting: fail after a minute (one retry) instead of the SDK's 10-minute default.
+    return anthropic.Anthropic(default_headers=headers, timeout=60.0, max_retries=1)
 
 
 def _format_context(chunks: list[dict]) -> str:
