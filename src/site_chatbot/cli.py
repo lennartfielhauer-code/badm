@@ -27,7 +27,7 @@ def main() -> None:
         print(f"\nDone: {site['pages']} pages, {site['chunks']} chunks")
         print(f"Theme: {site['theme']}")
         print(f'\nEmbed snippet:\n<script src="http://localhost:8000/widget.js" data-site="{site_id}" defer></script>')
-        print(f"Demo: http://localhost:8000/demo/{site_id}")
+        print(f"Preview: http://localhost:8000/preview/{site_id}")
     else:
         import uvicorn
 
