@@ -26,7 +26,7 @@ ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
 # Behind a reverse proxy (e.g. on Render/Railway) the real visitor IP is in X-Forwarded-For.
 TRUST_PROXY = os.getenv("TRUST_PROXY", "").lower() in ("1", "true", "yes")
 
-app = FastAPI(title="Site Chatbot")
+app = FastAPI(title="Athenika")
 # The widget is embedded on foreign websites, so the chat API must accept cross-origin calls.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -119,6 +119,13 @@ def widget() -> FileResponse:
 @app.get("/", response_class=HTMLResponse)
 def admin() -> FileResponse:
     return FileResponse(STATIC / "admin.html")
+
+
+@app.get("/{name}.svg")
+def brand_asset(name: str) -> FileResponse:
+    if name not in ("athenika-logo", "athenika-icon"):
+        raise HTTPException(404)
+    return FileResponse(STATIC / f"{name}.svg", media_type="image/svg+xml")
 
 
 @app.get("/preview/{site_id}", response_class=HTMLResponse)

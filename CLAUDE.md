@@ -1,6 +1,7 @@
-# Site Chatbot – Uni-Projekt
+# Athenika – Uni-Projekt
 
-White-Label-Chatbot: crawlt eine Website, übernimmt ihr Design (Farbe, Schrift, Logo, Name) und beantwortet
+**Athenika** (Produktname; Marken-Schrift Unbounded, Logos in `branding/`, Farben Ink #0B0B0C, Paper #F3F2EE,
+Sand #E8D9B5). White-Label-Chatbot: crawlt eine Website, übernimmt ihr Design (Farbe, Schrift, Logo, Name) und beantwortet
 Besucherfragen auf Deutsch/Englisch – nur auf Basis der Website-Inhalte. Langfristiges Ziel: ein
 „Student Helper“ mit Zugriff auf alle Kursmaterialien (Blackboard).
 
@@ -11,26 +12,27 @@ eintippen), Ergebnisse ehrlich berichten. Lennart ist Hauptansprechpartner; Max 
 
 | Datei | Zweck |
 |---|---|
-| `src/site_chatbot/crawler.py` | Crawlt gleiche Domain (Sitemap + Links), beachtet robots.txt |
-| `src/site_chatbot/design.py` | Theme-Erkennung: Farbe, Schrift (inkl. CSS-Variablen), Logo, Name, Sprache |
-| `src/site_chatbot/store.py` | Daten unter `DATA_DIR/<site-id>/` (site/pages/chunks.json, embeddings.npy), Suche |
-| `src/site_chatbot/chat.py` | Prompt + LLM-Aufruf (Gemini oder Claude), Streaming |
-| `src/site_chatbot/server.py` | FastAPI: Admin-Seite `/`, API, `/widget.js`, `/preview/<id>`, `/health` |
-| `src/site_chatbot/ratelimit.py` | In-Memory-Limits pro IP und pro Site |
-| `src/site_chatbot/static/widget.js` | Einbettbares Widget (Shadow DOM) |
+| `src/athenika/crawler.py` | Crawlt gleiche Domain (Sitemap + Links), beachtet robots.txt |
+| `src/athenika/design.py` | Theme-Erkennung: Farbe, Schrift (inkl. CSS-Variablen), Logo, Name, Sprache |
+| `src/athenika/store.py` | Daten unter `DATA_DIR/<site-id>/` (site/pages/chunks.json, embeddings.npy), Suche |
+| `src/athenika/chat.py` | Prompt + LLM-Aufruf (Gemini oder Claude), Streaming |
+| `src/athenika/server.py` | FastAPI: Admin-Seite `/`, API, `/widget.js`, `/preview/<id>`, `/health` |
+| `src/athenika/ratelimit.py` | In-Memory-Limits pro IP und pro Site |
+| `src/athenika/static/widget.js` | Einbettbares Widget (Shadow DOM) |
 
 ## Befehle
 
 ```bash
 uv sync --extra semantic                      # lokal inkl. Embedding-Modell
-uv run site-chatbot crawl <url> --max-pages 50
-uv run site-chatbot serve                     # http://localhost:8000
-uv run site-chatbot test <site-id>            # Testfragen aus tests/cases/<site-id>.json gegen den Server
-uv run site-chatbot test <site-id> --server https://site-chatbot-4d1l.onrender.com
+uv run athenika crawl <url> --max-pages 50
+uv run athenika serve                         # http://localhost:8000
+uv run athenika suggest <site-id>             # Fragevorschläge neu erzeugen (passiert sonst beim Crawl)
+uv run athenika test <site-id>            # Testfragen aus tests/cases/<site-id>.json gegen den Server
+uv run athenika test <site-id> --server https://site-chatbot-4d1l.onrender.com
 ```
 
 `uv` liegt unter `~/Library/Python/3.9/bin` (ggf. zum PATH hinzufügen). System-Python ist nur 3.9.
-Nach Änderungen am Chat `site-chatbot test euphonious-churros-1bbf25-netlify-app` laufen lassen (alle müssen
+Nach Änderungen am Chat `athenika test euphonious-churros-1bbf25-netlify-app` laufen lassen (alle müssen
 bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfragen, daher Pausen dazwischen.
 
 ## Wichtige Entscheidungen (nicht zurückbauen ohne Grund)
@@ -46,6 +48,9 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 - **Claude** (`LLM_PROVIDER=anthropic`) funktioniert weiter, Key braucht Header `anthropic-workspace-id`
   (`ANTHROPIC_WORKSPACE_ID`). Anthropic-Guthaben war am 22.10.2026 leer.
 - `/widget.js` mit `Cache-Control: no-cache` – Cloudflare hatte sonst alte Versionen ausgeliefert.
+- **Fragevorschläge**: Beim Crawl erzeugt das LLM 4 Fragen (DE+EN), die die Website beantwortet
+  (`suggestions` in `site.json`). Das Widget zeigt sie als Buttons unter der Begrüßung. Schlägt das fehl, läuft der
+  Chat trotzdem.
 - Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.
@@ -53,7 +58,8 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 
 ## Hosting
 
-- **Render Free** via `render.yaml` (Blueprint): https://site-chatbot-4d1l.onrender.com
+- **Render Free** via `render.yaml` (Blueprint). Dienstname bleibt `site-chatbot` (Umbenennen würde einen neuen
+  Dienst mit neuer Adresse anlegen): https://site-chatbot-4d1l.onrender.com
   Auto-Deploy bei Push auf `main`. Ohne Extra `semantic` (512 MB RAM). Secrets im Render-Dashboard:
   `GEMINI_API_KEY`, `ADMIN_TOKEN`.
 - Render-Festplatte wird bei Neustart gelöscht → nur Site-Daten, die im Repo liegen, bleiben. `data/` ist
@@ -82,6 +88,6 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 3. Ziel-Branche: **Energie-Handwerk** (Wärmepumpe, PV, Wallbox; später Stadtwerke). Nächstes: Energie-Test-Website
    von Max (Vorlage: `TODO-energie.md` in Max' Repo), Anfrage direkt im Chat (Eckdaten + Zustimmung → E-Mail,
    braucht Datenbank + Mail-Dienst), wöchentlicher Neu-Crawl.
-4. Produktname fehlt noch (Ideen: Lotse, Kompass, Wabe, Alma); danach „Site Chatbot“ umbenennen.
+4. Eigene Domain (z. B. athenika.de); erst dann neuer Render-Dienst und neue Widget-Adresse.
 5. Student Helper: Phase 1 Upload (PDF/Folien/Blackboard-Export) mit Quellenangaben; Phase 2 Blackboard
    REST API mit OAuth – braucht Freigabe der Uni-IT. Kein Gemini Free Tier für Studierendendaten.

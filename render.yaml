@@ -2,6 +2,7 @@
 # To use Claude instead: set LLM_PROVIDER=anthropic and add ANTHROPIC_API_KEY (+ ANTHROPIC_WORKSPACE_ID) in the dashboard.
 services:
   - type: web
+    # Kept from before the rename to Athenika: a new name would create a new service with a new URL.
     name: site-chatbot
     runtime: python
     plan: free
@@ -9,7 +10,7 @@ services:
     branch: main
     # Without the optional "semantic" extra: no embedding model, fits the free plan's 512 MB.
     buildCommand: pip install uv==0.13.5 && uv sync --frozen --no-dev
-    startCommand: .venv/bin/uvicorn site_chatbot.server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    startCommand: .venv/bin/uvicorn athenika.server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
     healthCheckPath: /health
     envVars:
       - key: LLM_PROVIDER

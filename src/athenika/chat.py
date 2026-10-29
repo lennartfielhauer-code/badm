@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Iterator
 
@@ -29,6 +30,16 @@ Rules:
 - Always reply in the language of the visitor's last message (German or English; default to {lang}).
 - Be friendly, concise and concrete. Use short paragraphs or bullet points. No headings.
 - When helpful, link the relevant page as a Markdown link using the URL of the page."""
+
+
+SUGGEST_PROMPT = """Below is the content of the website "{name}" ({url}).
+
+Write 4 short questions that visitors of this website typically ask and that the content clearly answers
+(e.g. prices, delivery, opening hours, how something works, booking). Prefer questions that help a visitor decide
+or take the next step. At most 60 characters each, phrased the way a visitor would type them, informal "du" in
+German. Return JSON only: {{"de": [4 German questions], "en": [the same 4 questions in English]}}"""
+# Enough content for good suggestions without sending large sites in full.
+SUGGEST_MAX_CHARS = 60_000
 
 
 def _format_context(chunks: list[dict]) -> str:
@@ -138,3 +149,50 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
             if produced:
                 # Failed mid-answer: the next model answers from scratch, the widget drops the partial text.
                 yield RESET
+
+
+def suggest_questions(site_id: str) -> dict[str, list[str]]:
+    """Example questions for the widget, generated once per crawl: {"de": [...], "en": [...]}."""
+    site = store.load_site(site_id) or {}
+    pages = store.load_pages(site_id) or []
+    context, size = [], 0
+    for page in pages:
+        if size + len(page["text"]) > SUGGEST_MAX_CHARS:
+            break
+        context.append(page)
+        size += len(page["text"])
+    prompt = SUGGEST_PROMPT.format(name=site.get("theme", {}).get("name", ""), url=site.get("url", ""))
+    text = _complete_json(f"{_format_context(context)}\n\n{prompt}")
+    data = json.loads(text[text.find("{") : text.rfind("}") + 1])
+    return {lang: [str(q).strip() for q in data.get(lang, [])][:4] for lang in ("de", "en")}
+
+
+def _complete_json(prompt: str) -> str:
+    if PROVIDER == "gemini":
+        from google import genai
+        from google.genai import errors, types
+
+        client = genai.Client(
+            api_key=os.environ["GEMINI_API_KEY"],
+            http_options=types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=1)),
+        )
+        config = types.GenerateContentConfig(
+            response_mime_type="application/json", thinking_config=types.ThinkingConfig(thinking_level="low")
+        )
+        for i, model in enumerate(GEMINI_MODELS):
+            try:
+                return client.models.generate_content(model=model, contents=prompt, config=config).text
+            except errors.APIError as exc:
+                if not (exc.code == 429 or isinstance(exc, errors.ServerError)) or i == len(GEMINI_MODELS) - 1:
+                    raise
+
+    import anthropic
+
+    headers = {}
+    if workspace := os.getenv("ANTHROPIC_WORKSPACE_ID"):
+        headers["anthropic-workspace-id"] = workspace
+    client = anthropic.Anthropic(default_headers=headers, timeout=60.0, max_retries=1)
+    message = client.messages.create(
+        model=MODEL, max_tokens=1000, output_config={"effort": "low"}, messages=[{"role": "user", "content": prompt}]
+    )
+    return "".join(block.text for block in message.content if block.type == "text")

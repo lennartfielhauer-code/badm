@@ -1,7 +1,7 @@
 [project]
-name = "site-chatbot"
+name = "athenika"
 version = "0.1.0"
-description = "White-label website chatbot: crawls a site, adopts its design, answers visitor questions with Claude"
+description = "Athenika: white-label website chatbot that crawls a site, adopts its design and answers visitor questions"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.1.0",
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-site-chatbot = "site_chatbot.cli:main"
+athenika = "athenika.cli:main"
 
 [project.optional-dependencies]
 semantic = [

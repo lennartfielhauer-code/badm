@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import logging
 import time
 
 from . import store
+from .chat import suggest_questions
 from .crawler import chunk_pages, crawl
 from .design import extract_theme
+
+
+def refresh_suggestions(site_id: str) -> dict[str, list[str]]:
+    meta = store.load_site(site_id)
+    meta["suggestions"] = suggest_questions(site_id)
+    store.save_site(site_id, meta)
+    return meta["suggestions"]
 
 
 def ingest(url: str, max_pages: int = 50, verbose: bool = False) -> str:
@@ -28,6 +37,12 @@ def ingest(url: str, max_pages: int = 50, verbose: bool = False) -> str:
         meta["theme"] = extract_theme(url)
         meta.update(status="ready", pages=len(pages), chunks=len(chunks), updated=time.time(), **stats)
         store.save_site(site_id, meta, chunks, [page.to_dict() for page in pages])
+        try:
+            meta["suggestions"] = suggest_questions(site_id)
+            store.save_site(site_id, meta)
+        except Exception:
+            # Suggestions are optional; the chatbot works without them.
+            logging.getLogger("uvicorn.error").exception("Could not generate suggested questions for %s", site_id)
     except Exception as exc:
         meta.update(status="error", error=str(exc))
         store.save_site(site_id, meta)

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Athenika</title>
+  <link rel="icon" href="/athenika-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #0B0B0C; --graphite: #2B2B2E; --stone: #8C8A84; --fog: #DAD8D1; --paper: #F3F2EE; --sand: #E8D9B5; }
+    body { margin: 0; font-family: "Inter Tight", system-ui, sans-serif; background: var(--paper); color: var(--ink); padding: 48px 16px; }
+    main { max-width: 680px; margin: 0 auto; }
+    .logo { display: block; height: 26px; width: auto; margin-bottom: 28px; }
+    h1 { font-family: Unbounded, system-ui, sans-serif; font-weight: 500; font-size: 26px; line-height: 1.25; margin: 0 0 10px; }
+    p.sub { color: var(--graphite); margin: 0 0 28px; font-size: 16px; }
+    form { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 200px; padding: 13px 15px; border: 1px solid var(--fog); border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
+    input:focus { outline: 2px solid var(--sand); border-color: var(--stone); }
+    button { padding: 13px 20px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--graphite); }
+    .card { background: #fff; border: 1px solid var(--fog); border-radius: 14px; padding: 22px; margin-top: 24px; }
+    .card strong { font-family: Unbounded, system-ui, sans-serif; font-weight: 500; }
+    .swatch { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: middle; margin-right: 6px; border: 1px solid var(--fog); }
+    pre { background: var(--paper); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+    dt { font-weight: 600; margin-top: 10px; } dd { margin: 2px 0 0; color: var(--graphite); word-break: break-all; }
+    dd ul { margin: 4px 0 0; padding-left: 18px; word-break: normal; }
+    a { color: var(--ink); text-decoration-color: var(--sand); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    footer { margin-top: 48px; color: var(--stone); font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <img class="logo" src="/athenika-logo.svg" alt="Athenika">
+  <h1>Ein KI-Assistent für jede Website.</h1>
+  <p class="sub">Website-URL eingeben → Athenika liest Inhalte und Design aus → Snippet einbinden.</p>
+  <form id="f"><input id="url" placeholder="https://example.com" required><input id="token" type="password" placeholder="Admin-Passwort (falls gesetzt)" autocomplete="current-password"><button>Assistent erstellen</button></form>
+  <div id="out"></div>
+  <footer>Athenika · Uni-Projekt · Prototyp</footer>
+</main>
+<script>
+const out = document.getElementById("out");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+document.getElementById("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const url = document.getElementById("url").value.trim();
+  const resp = await fetch("/api/sites", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Admin-Token": document.getElementById("token").value },
+    body: JSON.stringify({ url }),
+  });
+  if (resp.status === 401) return (out.innerHTML = `<div class="card">Falsches Admin-Passwort.</div>`);
+  if (resp.status === 429) return (out.innerHTML = `<div class="card">Zu viele Crawls – bitte später nochmal versuchen.</div>`);
+  const { id } = await resp.json();
+  poll(id);
+};
+
+async function poll(id) {
+  const site = await fetch(`/api/sites/${id}`).then((r) => r.ok ? r.json() : { status: "crawling", pages: 0 });
+  if (site.status === "crawling") {
+    out.innerHTML = `<div class="card">Crawle Website … ${site.pages || 0} Seiten gefunden</div>`;
+    return setTimeout(() => poll(id), 1500);
+  }
+  if (site.status === "error") {
+    out.innerHTML = `<div class="card">Fehler: ${esc(site.error)}</div>`;
+    return;
+  }
+  const t = site.theme;
+  const snippet = `<script src="${location.origin}/widget.js" data-site="${id}" defer><\/script>`;
+  const suggestions = (site.suggestions && site.suggestions[t.lang === "en" ? "en" : "de"]) || [];
+  out.innerHTML = `<div class="card">
+    <strong>Fertig!</strong> ${site.pages} Seiten, ${site.chunks} Textabschnitte.
+    <dl>
+      <dt>Name</dt><dd>${esc(t.name)}</dd>
+      <dt>Primärfarbe</dt><dd><span class="swatch" style="background:${esc(t.primary)}"></span>${esc(t.primary)}</dd>
+      <dt>Schrift</dt><dd>${esc(t.font)}</dd>
+      <dt>Logo</dt><dd>${esc(t.logo)}</dd>
+      ${suggestions.length ? `<dt>Vorgeschlagene Fragen</dt><dd><ul>${suggestions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul></dd>` : ""}
+    </dl>
+    <p>Snippet zum Einbinden:</p><pre>${esc(snippet)}</pre>
+    <p><a href="/preview/${id}" target="_blank">→ Vorschau öffnen</a></p></div>`;
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Site Chatbot
+# Athenika
 
 White-label chatbot prototype for any website. It crawls the site, adopts the site's design (color, font, logo, name) and answers visitor questions in German or English using Gemini or Claude, based only on what's on the website.
 
@@ -13,12 +13,12 @@ Visitor ──► widget.js (Shadow DOM, site design) ──► /api/chat ──
 
 | File | Purpose |
 |---|---|
-| `src/site_chatbot/crawler.py` | Follows sitemap and internal links (same domain), respects `robots.txt` (Disallow, Crawl-delay up to 5 s, Sitemap), extracts page text |
-| `src/site_chatbot/design.py` | Reads `theme-color`, CSS variables, button/link colors, body font, logo |
-| `src/site_chatbot/store.py` | Saves sites to `data/<site-id>/`, keyword search (BM25) |
-| `src/site_chatbot/chat.py` | Prompt + LLM call (Gemini or Claude, streaming). Small sites are sent in full, large ones via search |
-| `src/site_chatbot/server.py` | FastAPI: admin page, API, widget, preview/demo pages |
-| `src/site_chatbot/static/widget.js` | The embeddable chat widget |
+| `src/athenika/crawler.py` | Follows sitemap and internal links (same domain), respects `robots.txt` (Disallow, Crawl-delay up to 5 s, Sitemap), extracts page text |
+| `src/athenika/design.py` | Reads `theme-color`, CSS variables, button/link colors, body font, logo |
+| `src/athenika/store.py` | Saves sites to `data/<site-id>/`, keyword search (BM25) |
+| `src/athenika/chat.py` | Prompt + LLM call (Gemini or Claude, streaming). Small sites are sent in full, large ones via search |
+| `src/athenika/server.py` | FastAPI: admin page, API, widget, preview/demo pages |
+| `src/athenika/static/widget.js` | The embeddable chat widget |
 
 ## Setup
 
@@ -33,10 +33,10 @@ cp .env.example .env   # then add your Anthropic API key
 
 ```bash
 # 1. Crawl a website (or use the admin page at http://localhost:8000)
-uv run site-chatbot crawl https://example.com --max-pages 50
+uv run athenika crawl https://example.com --max-pages 50
 
 # 2. Start the server
-uv run site-chatbot serve
+uv run athenika serve
 
 # 3. Open the preview: http://localhost:8000/preview/example-com
 #    (the real homepage with the widget injected; /demo/<id> shows the site in an iframe,

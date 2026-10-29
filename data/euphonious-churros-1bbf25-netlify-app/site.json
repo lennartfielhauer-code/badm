@@ -15,5 +15,19 @@
   },
   "chunks": 13,
   "blocked_by_robots": 0,
-  "crawl_delay": 0.0
+  "crawl_delay": 0.0,
+  "suggestions": {
+    "de": [
+      "Was kostet der Versand nach Deutschland?",
+      "Wann hat der Hofladen geöffnet?",
+      "Wie viel kostet der Einsteigerkurs?",
+      "Kann ich leere Gläser zurückgeben?"
+    ],
+    "en": [
+      "How much is shipping to Germany?",
+      "What are the farm shop's opening hours?",
+      "How much does the beginner course cost?",
+      "Can I return empty jars?"
+    ]
+  }
 }

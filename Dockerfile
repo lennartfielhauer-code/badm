@@ -16,7 +16,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     FASTEMBED_CACHE_PATH=/app/models \
     TRUST_PROXY=true
 # Download the embedding model at build time so the first question isn't slow.
-RUN python -c "from site_chatbot.store import embed; embed(['warmup'])"
+RUN python -c "from athenika.store import embed; embed(['warmup'])"
 
 # Pre-crawled sites (optional): copied into the image so they survive restarts.
 COPY data ./data
@@ -24,4 +24,4 @@ RUN chown -R app:app /app
 USER app
 
 EXPOSE 7860
-CMD ["uvicorn", "site_chatbot.server:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "athenika.server:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips", "*"]

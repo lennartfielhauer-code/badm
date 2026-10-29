@@ -1,5 +1,5 @@
 ---
-title: Site Chatbot
+title: Athenika
 emoji: 🐝
 colorFrom: yellow
 colorTo: gray

@@ -1,4 +1,4 @@
-"""Command line entry point: `site-chatbot crawl <url>`, `site-chatbot serve` and `site-chatbot test <site-id>`."""
+"""Command line entry point: `athenika crawl <url>`, `athenika serve`, `athenika suggest <site-id>` and `athenika test <site-id>`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import argparse
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="site-chatbot")
+    parser = argparse.ArgumentParser(prog="athenika")
     sub = parser.add_subparsers(dest="command", required=True)
 
     crawl_cmd = sub.add_parser("crawl", help="Crawl a website and build its chatbot")
@@ -15,6 +15,9 @@ def main() -> None:
 
     serve_cmd = sub.add_parser("serve", help="Start the API and widget server")
     serve_cmd.add_argument("--port", type=int, default=8000)
+
+    suggest_cmd = sub.add_parser("suggest", help="Generate new suggested questions for a crawled site")
+    suggest_cmd.add_argument("site_id")
 
     test_cmd = sub.add_parser("test", help="Ask the test questions in tests/cases/<site-id>.json and check the answers")
     test_cmd.add_argument("site_id")
@@ -36,6 +39,11 @@ def main() -> None:
         print(f"Theme: {site['theme']}")
         print(f'\nEmbed snippet:\n<script src="http://localhost:8000/widget.js" data-site="{site_id}" defer></script>')
         print(f"Preview: http://localhost:8000/preview/{site_id}")
+    elif args.command == "suggest":
+        from .ingest import refresh_suggestions
+
+        for lang, questions in refresh_suggestions(args.site_id).items():
+            print(f"{lang}: " + " | ".join(questions))
     elif args.command == "test":
         from .evaluate import run
 
@@ -43,4 +51,4 @@ def main() -> None:
     else:
         import uvicorn
 
-        uvicorn.run("site_chatbot.server:app", host="127.0.0.1", port=args.port, reload=False)
+        uvicorn.run("athenika.server:app", host="127.0.0.1", port=args.port, reload=False)

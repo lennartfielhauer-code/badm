@@ -1,5 +1,5 @@
 /*
- * Site Chatbot widget.
+ * Athenika chat widget.
  * Embed: <script src="https://YOUR-SERVER/widget.js" data-site="SITE_ID" defer></script>
  * Optional overrides: data-primary="#ff0066" data-lang="en" data-position="left" data-bottom="80" (px from the bottom edge)
  *   data-privacy="https://…/datenschutz" (link in the privacy notice; by default the page's own privacy link is used)
@@ -8,7 +8,7 @@
   const script = document.currentScript;
   const siteId = script.dataset.site;
   const apiBase = new URL(script.src).origin;
-  if (!siteId) return console.warn("[site-chatbot] data-site attribute missing");
+  if (!siteId) return console.warn("[athenika] data-site attribute missing");
 
   const I18N = {
     de: {
@@ -19,7 +19,7 @@
       close: "Chat schließen",
       error: "Da ist etwas schiefgelaufen. Bitte versuche es nochmal.",
       rateLimited: "Du hast gerade sehr viele Fragen gestellt. Bitte warte kurz und versuch es dann nochmal.",
-      powered: "KI-Assistent · Antworten können Fehler enthalten",
+      powered: "KI-Assistent von Athenika · Antworten können Fehler enthalten",
       privacy: (provider) => `Deine Fragen werden zur Beantwortung an ${provider} übermittelt. Bitte gib keine persönlichen Daten ein.`,
       privacyLink: "Datenschutz",
     },
@@ -31,7 +31,7 @@
       close: "Close chat",
       error: "Something went wrong. Please try again.",
       rateLimited: "You've sent a lot of questions just now. Please wait a moment and try again.",
-      powered: "AI assistant · answers may contain mistakes",
+      powered: "AI assistant by Athenika · answers may contain mistakes",
       privacy: (provider) => `Your questions are sent to ${provider} to generate answers. Please don't enter personal data.`,
       privacyLink: "Privacy policy",
     },
@@ -105,6 +105,10 @@
       .bot { background: #fff; align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
       .user { background: ${t.primary}; color: ${t.text_on_primary}; align-self: flex-end; border-bottom-right-radius: 4px; }
       .user a { color: inherit; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+      .chips button { border: 1px solid ${t.primary}; background: #fff; color: #1f2328; border-radius: 999px; padding: 7px 12px;
+        font: inherit; font-size: 13.5px; line-height: 1.3; cursor: pointer; text-align: left; }
+      .chips button:hover { background: ${t.primary}; color: ${t.text_on_primary}; }
       .typing { display: inline-flex; gap: 4px; } .typing span { width: 6px; height: 6px; border-radius: 50%; background: #999; animation: b 1s infinite; }
       .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
       @keyframes b { 0%,80%,100% { opacity: .3 } 40% { opacity: 1 } }
@@ -130,7 +134,7 @@
     try {
       site = await fetch(`${apiBase}/api/sites/${siteId}`).then((r) => r.json());
     } catch (e) {
-      return console.warn("[site-chatbot] could not load site config", e);
+      return console.warn("[athenika] could not load site config", e);
     }
     const theme = Object.assign({}, site.theme || {});
     if (script.dataset.primary) theme.primary = script.dataset.primary;
@@ -181,6 +185,24 @@
     }
 
     addMessage("assistant", t.greeting);
+    // Example questions generated from the site's content; they disappear once the visitor asks something.
+    let chips = null;
+    const suggestions = (site.suggestions && site.suggestions[lang]) || [];
+    if (suggestions.length) {
+      chips = document.createElement("div");
+      chips.className = "chips";
+      for (const q of suggestions) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = q;
+        b.onclick = () => {
+          input.value = q;
+          form.requestSubmit();
+        };
+        chips.appendChild(b);
+      }
+      msgs.appendChild(chips);
+    }
     const toggle = (open) => {
       panel.hidden = !open;
       if (open) input.focus();
@@ -194,6 +216,10 @@
       if (!question) return;
       input.value = "";
       sendBtn.disabled = true;
+      if (chips) {
+        chips.remove();
+        chips = null;
+      }
       addMessage("user", question);
       history.push({ role: "user", content: question });
 
