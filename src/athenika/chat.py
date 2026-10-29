@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import time
 from collections.abc import Iterator
 
 from . import store
@@ -16,6 +18,8 @@ EFFORT = os.getenv("CLAUDE_EFFORT", "low")
 # Tried in order: the free tier allows only a few requests per minute *per model*, so when one model
 # is rate-limited (429) or overloaded (503) the next one answers.
 GEMINI_MODELS = os.getenv("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")
+# Model -> time until which it is skipped, after a 429 (e.g. the free tier's daily quota of 20 requests per model).
+_gemini_cooldown: dict[str, float] = {}
 # Sites up to this size are sent to the model in full instead of searching for excerpts.
 FULL_CONTEXT_MAX_CHARS = int(os.getenv("FULL_CONTEXT_MAX_CHARS") or 200_000)
 # Sent in the text stream to tell the widget to discard the partial answer (a retry follows).
@@ -115,6 +119,22 @@ def _stream_claude(rules: str, site_context: str | None, messages: list[dict]) -
         yield REFUSAL
 
 
+def _available_gemini_models() -> list[str]:
+    now = time.time()
+    models = [m for m in GEMINI_MODELS if _gemini_cooldown.get(m, 0) <= now]
+    # If every model is cooling down, still try them all rather than failing without asking.
+    return models or GEMINI_MODELS
+
+
+def _note_rate_limit(model: str, exc: Exception) -> None:
+    """Skips a rate-limited model until Google says it is available again (at most a day)."""
+    if getattr(exc, "code", None) != 429:
+        return
+    match = re.search(r"retryDelay'?\"?:\s*'?\"?(\d+)s", str(exc))
+    delay = min(int(match.group(1)), 86_400) if match else 60
+    _gemini_cooldown[model] = time.time() + delay
+
+
 def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -> Iterator[str]:
     from google import genai
     from google.genai import errors, types
@@ -137,7 +157,8 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
         thinking_config=types.ThinkingConfig(thinking_level="low"),
     )
 
-    for i, model in enumerate(GEMINI_MODELS):
+    models = _available_gemini_models()
+    for i, model in enumerate(models):
         produced = False
         try:
             for chunk in client.models.generate_content_stream(model=model, contents=contents, config=config):
@@ -149,8 +170,9 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
                     yield REFUSAL
             return
         except errors.APIError as exc:
+            _note_rate_limit(model, exc)
             retryable = exc.code == 429 or isinstance(exc, errors.ServerError)
-            if not retryable or i == len(GEMINI_MODELS) - 1:
+            if not retryable or i == len(models) - 1:
                 raise
             if produced:
                 # Failed mid-answer: the next model answers from scratch, the widget drops the partial text.
@@ -185,11 +207,13 @@ def _complete_json(prompt: str) -> str:
         config = types.GenerateContentConfig(
             response_mime_type="application/json", thinking_config=types.ThinkingConfig(thinking_level="low")
         )
-        for i, model in enumerate(GEMINI_MODELS):
+        models = _available_gemini_models()
+        for i, model in enumerate(models):
             try:
                 return client.models.generate_content(model=model, contents=prompt, config=config).text
             except errors.APIError as exc:
-                if not (exc.code == 429 or isinstance(exc, errors.ServerError)) or i == len(GEMINI_MODELS) - 1:
+                _note_rate_limit(model, exc)
+                if not (exc.code == 429 or isinstance(exc, errors.ServerError)) or i == len(models) - 1:
                     raise
 
     import anthropic

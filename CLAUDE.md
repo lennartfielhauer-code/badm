@@ -40,8 +40,10 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 
 - **Kleine Sites komplett in den Prompt** (`FULL_CONTEXT_MAX_CHARS`, Standard 200.000 Zeichen) statt Suche.
   Große Sites: BM25 + optional Embeddings (`fastembed`, Extra `semantic`, ~500 MB RAM).
-- **Gemini** (`LLM_PROVIDER=gemini`): Free Tier erlaubt nur ~5 Anfragen/Minute **pro Modell und Projekt**
+- **Gemini** (`LLM_PROVIDER=gemini`): Free Tier erlaubt nur ~5 Anfragen/Minute und **20 Anfragen/Tag pro Modell und Projekt**
   (geteilt zwischen Render und lokal!). Deshalb Modell-Kette `GEMINI_MODELS`; bei 429/503 nächstes Modell.
+  Modelle mit 429 werden bis zum `retryDelay` übersprungen (in-memory). Ein Testlauf (12 Fragen) verbraucht gut die
+  Hälfte des Tageskontingents eines Modells.
   SDK-eigene Retries sind aus. Regeln stehen **nach** dem Website-Inhalt, sonst antwortet Gemini auf
   englische Fragen deutsch.
 - **`\x1e` im Text-Stream** = „Teilantwort verwerfen“ (Modellwechsel mitten in der Antwort oder Fehler).
