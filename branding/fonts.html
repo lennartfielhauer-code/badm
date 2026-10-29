@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athenika Schriften</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@100..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f4f3ef; --card: #ffffff; --ink: #0d0d0d; --muted: #8a8780; --line: #e4e2dc; }
+  :root[data-theme="dark"] { --bg: #0b0b0b; --card: #151515; --ink: #f5f4f0; --muted: #7d7b76; --line: #262626; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Inter Tight", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+           padding: 16px 32px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; }
+  label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+           background: var(--card); color: var(--ink); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; padding: 24px 32px 64px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px 28px; }
+  .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .mark { line-height: 1; white-space: nowrap; margin: 14px 0; }
+  .caps { font-size: 40px; letter-spacing: 0.04em; }
+  .lower { font-size: 48px; letter-spacing: -0.02em; }
+  @media (max-width: 480px) { header, main { padding-left: 16px; padding-right: 16px; } main { grid-template-columns: 1fr; }
+    .caps { font-size: 30px; } .lower { font-size: 36px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Athenika – Schriftvergleich</h1>
+  <label>Stärke <input id="w" type="range" min="300" max="800" step="50" value="600"> <span id="wv">600</span></label>
+  <button id="dark" aria-pressed="false">Dunkel</button>
+</header>
+<main id="grid"></main>
+<script>
+  // [Name, CSS-Familie, extra CSS, Stil-Notiz]
+  const fonts = [
+    ["Archivo Expanded", "Archivo", "font-stretch:125%", "breit, kräftig – am nächsten an Nomos"],
+    ["Archivo", "Archivo", "", "neutral, solide"],
+    ["Inter Tight", "Inter Tight", "", "neutral, eng – Fintech-Look"],
+    ["Geist", "Geist", "", "technisch, modern (Vercel)"],
+    ["Manrope", "Manrope", "", "rund, freundlich"],
+    ["Space Grotesk", "Space Grotesk", "", "eigenwillig, tech"],
+    ["DM Sans", "DM Sans", "", "geometrisch, sauber"],
+    ["Sora", "Sora", "", "geometrisch, leicht breit"],
+    ["Hanken Grotesk", "Hanken Grotesk", "", "klassische Grotesk"],
+    ["Instrument Sans", "Instrument Sans", "", "elegant, leicht schmal"],
+    ["Schibsted Grotesk", "Schibsted Grotesk", "", "editorial, markant"],
+    ["Familjen Grotesk", "Familjen Grotesk", "", "skandinavisch, charaktervoll"],
+    ["Unbounded", "Unbounded", "", "sehr breit, auffällig"],
+    ["Syne", "Syne", "", "kunstvoll, mutig"],
+    ["Outfit", "Outfit", "", "geometrisch, weich"],
+    ["Host Grotesk", "Host Grotesk", "", "ruhig, zeitgemäß"],
+    ["Funnel Display", "Funnel Display", "", "Display, kantig-weich"],
+  ];
+  const grid = document.getElementById("grid");
+  fonts.forEach(([name, fam, extra, note], i) => {
+    const style = `font-family:'${fam}';${extra}`;
+    grid.insertAdjacentHTML("beforeend", `
+      <section class="card">
+        <div class="meta"><span><b>${String(i + 1).padStart(2, "0")}</b> &nbsp;${name}</span><span>${note}</span></div>
+        <div class="mark caps" style="${style}">ATHENIKA</div>
+        <div class="mark lower" style="${style}">athenika</div>
+      </section>`);
+  });
+  const w = document.getElementById("w"), wv = document.getElementById("wv");
+  const setW = () => { wv.textContent = w.value; document.querySelectorAll(".mark").forEach(m => m.style.fontWeight = w.value); };
+  w.addEventListener("input", setW); setW();
+  const dark = document.getElementById("dark");
+  dark.addEventListener("click", () => {
+    const on = dark.getAttribute("aria-pressed") !== "true";
+    dark.setAttribute("aria-pressed", on);
+    document.documentElement.dataset.theme = on ? "dark" : "light";
+  });
+</script>
+</body>
+</html>

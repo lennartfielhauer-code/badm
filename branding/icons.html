@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athenika Icons</title>
+<style>
+  @font-face { font-family: "Inter Tight"; src: url("fonts/InterTight.ttf") format("truetype"); font-weight: 100 900; }
+  :root { --ink: #0B0B0C; --paper: #F3F2EE; --sand: #E8D9B5; --bronze: #3A3221; --stone: #8C8A84; --fog: #DAD8D1; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter Tight", sans-serif; background: var(--paper); color: var(--ink); padding: 28px 32px 64px; }
+  h1 { font-size: 15px; font-weight: 600; margin-bottom: 20px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .card { background: #fff; border: 1px solid var(--fog); border-radius: 14px; padding: 18px; }
+  .meta { font-size: 12px; color: var(--stone); margin-bottom: 14px; line-height: 1.4; }
+  .meta b { color: var(--ink); font-size: 13px; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .tile { width: 120px; height: 120px; border-radius: 28px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .tile svg { width: 64%; height: 64%; }
+  .dark { background: var(--ink); } .light { background: var(--paper); border: 1px solid var(--fog); }
+  .small { display: flex; flex-direction: column; gap: 10px; margin-left: auto; align-items: center; }
+  .fav { width: 32px; height: 32px; border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+  .fav svg { width: 70%; height: 70%; }
+  .fav.s { width: 18px; height: 18px; border-radius: 4px; }
+  .group { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: var(--stone); text-transform: uppercase; letter-spacing: .08em; margin-top: 18px; }
+  .small span { font-size: 10px; color: var(--stone); }
+  @media (max-width: 480px) { body { padding: 20px 16px; } main { grid-template-columns: 1fr; } .tile { width: 96px; height: 96px; border-radius: 22px; } }
+</style>
+</head>
+<body>
+<h1>Athenika – Icon aus zwei A</h1>
+<main id="grid"></main>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- Unbounded "A" SemiBold, 942 x 750 units -->
+    <path id="A" d="M594 0 940 750H739L672 599H271L204 750H2L349 0ZM605 446 471 144 338 446Z"/>
+  </defs>
+</svg>
+<script>
+  const INV = "rotate(180 471 375)";
+  // each option: [name, idea, viewBox, (fg, accent) => svg content]
+  // stacked: second A shifted up by dy
+  const stackVB = dy => `-20 ${-dy - 20} 982 ${790 + dy}`;
+  const up = dy => `translate(0 ${-dy})`;
+  // two crossbars: second bar inside the counter, between the inner leg lines x = 471 ± 0.44 (y - 144)
+  const bar = (y1, y2) => { const l = y => 471 - .4404 * (y - 144), r = y => 471 + .4404 * (y - 144);
+    return `M${l(y1)} ${y1}H${r(y1)}L${r(y2)} ${y2}H${l(y2)}Z`; };
+  const options = [
+    "Die ersten Ideen",
+    ["A∀ Puzzle", "Ein A und ein umgedrehtes A greifen ineinander wie Puzzleteile. ∀ heißt in der Logik „für alle“, also Antworten für alle.",
+      "-10 -10 1614 770", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="translate(652 0) ${INV}"/>`],
+    ["A∀ Puzzle zweifarbig", "Wie 01, das zweite A in Sand. Zeigt die zwei Teile deutlicher.",
+      "-10 -10 1614 770", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${a}" transform="translate(652 0) ${INV}"/>`],
+    ["Diamant", "Ein A oben, ein umgedrehtes A darunter. Zusammen ergeben sie eine Raute, wie ein geschliffener Stein.",
+      "-300 -10 1542 1580", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="translate(0 810) ${INV}"/>`],
+    ["Verschmolzen", "Die zwei A überlappen und werden zu einer Form, wie ein Gebirge mit zwei Gipfeln.",
+      "-10 -10 1562 770", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="translate(600 0)"/>`],
+    ["Brücke", "Zwei A, verbunden durch einen gemeinsamen Querbalken. Wirkt wie ein Tor oder eine Brücke.",
+      "-10 -10 1962 770", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="translate(1000 0)"/><rect x="640" y="446" width="680" height="153" fill="${f}"/>`],
+    ["Linie", "Eine einzige Zickzacklinie mit einem Querstrich. Zwei A, die sich das mittlere Bein teilen.",
+      "0 0 1000 800", (f, a) => `<path d="M70 740 L285 70 L500 740 L715 70 L930 740" fill="none" stroke="${f}" stroke-width="120" stroke-linejoin="miter" stroke-miterlimit="2"/><path d="M180 520 H820" stroke="${f}" stroke-width="110"/>`],
+    ["Tiefe", "Ein A in Sand steht versetzt hinter dem anderen. Wirkt räumlich, wie ein Schatten.",
+      "-10 -190 1192 950", (f, a) => `<use href="#A" fill="${a}" transform="translate(230 -170)"/><use href="#A" fill="${f}"/>`],
+    ["Überlagerung", "Zwei A überlappen, die Schnittfläche bekommt eine eigene Farbe.",
+      "-10 -10 1432 770", (f, a, m) => `<use href="#A" fill="${f}"/><use href="#A" fill="${a}" transform="translate(480 0)"/><clipPath id="c${m}"><use href="#A"/></clipPath><g clip-path="url(#c${m})"><use href="#A" fill="${m}" transform="translate(480 0)"/></g>`],
+    ["Groß und klein", "Ein großes A und ein kleines davor. Wie Lehrer und Schüler, passt zum Student Helper.",
+      "-10 -10 1290 770", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${a}" transform="translate(690 300) scale(.6)"/>`],
+    ["Kontur", "Ein volles A und ein A als Umriss, leicht versetzt. Wirkt leicht und technisch.",
+      "-40 -40 1460 830", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="none" stroke="${a}" stroke-width="42" stroke-linejoin="round" transform="translate(470 0)"/>`],
+    ["Ausgestanzt", "Eine volle Fläche, aus der zwei A ausgeschnitten sind. Funktioniert als fertiges App-Icon.",
+      "0 0 1000 1000", (f, a, m, k) => `<mask id="k${k}"><rect width="1000" height="1000" fill="#fff"/><g transform="translate(110 330) scale(.47)"><use href="#A" fill="#000"/><use href="#A" fill="#000" transform="translate(652 0) ${INV}"/></g></mask><rect width="1000" height="1000" rx="230" fill="${a}" mask="url(#k${k})"/>`],
+    "Gestapelt: zwei A übereinander, das obere nach oben verschoben",
+    ["Gestapelt, leicht", "Zwei A übereinander, das obere ein Stück nach oben geschoben. Die Beine liegen aufeinander, es entsteht ein hohes A mit zwei Querbalken.",
+      stackVB(200), (f) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="${up(200)}"/>`],
+    ["Gestapelt, mittel", "Wie oben, weiter verschoben. Die zwei Spitzen werden deutlicher.",
+      stackVB(330), (f) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="${up(330)}"/>`],
+    ["Gestapelt, weit", "Noch weiter verschoben. Wirkt wie ein Pfeil nach oben, also Wachstum und Aufstieg.",
+      stackVB(460), (f) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" transform="${up(460)}"/>`],
+    ["Gestapelt, zweifarbig", "Das obere A in Sand liegt hinter dem unteren. So sieht man, dass es zwei sind.",
+      stackVB(330), (f, a) => `<use href="#A" fill="${a}" transform="${up(330)}"/><use href="#A" fill="${f}"/>`],
+    ["Gestapelt, Sand vorne", "Umgekehrt, das obere A in Sand liegt vorne.",
+      stackVB(330), (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${a}" transform="${up(330)}"/>`],
+    ["Gestapelt mit Fuge", "Einfarbig, aber eine feine Linie in Hintergrundfarbe trennt die beiden A. Wie zwei aufeinandergelegte Papierschnitte.",
+      stackVB(330), (f, a, m, k, bg) => `<use href="#A" fill="${f}"/><use href="#A" fill="${f}" stroke="${bg}" stroke-width="36" paint-order="stroke" transform="${up(330)}"/>`],
+    ["Zwei Querbalken", "Die Linien liegen exakt aufeinander. Übrig bleibt ein einziges A mit zwei Querbalken, die zweite Linie steht für das zweite A.",
+      "-20 -20 982 790", (f) => `<use href="#A" fill="${f}"/><path d="${bar(282, 372)}" fill="${f}"/>`],
+    ["Gestapelt, Überlagerung", "Gestapelt wie 13, die Fläche, in der sich beide A überschneiden, bekommt eine eigene Farbe.",
+      stackVB(330), (f, a, m, k) => `<use href="#A" fill="${f}"/><use href="#A" fill="${a}" transform="${up(330)}"/><clipPath id="s${k}"><use href="#A"/></clipPath><g clip-path="url(#s${k})"><use href="#A" fill="${m}" transform="${up(330)}"/></g>`],
+    ["Gestapelt, Kontur", "Unten ein volles A, oben ein A als Umriss in Sand. Wirkt leicht und technisch.",
+      `-40 -370 1022 1160`, (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="none" stroke="${a}" stroke-width="40" stroke-linejoin="round" transform="${up(330)}"/>`],
+    ["Gestapelt, nur Kontur", "Beide A nur als Umriss. Die Linien kreuzen sich, wie eine feine Zeichnung.",
+      `-40 -370 1022 1160`, (f) => `<use href="#A" fill="none" stroke="${f}" stroke-width="40" stroke-linejoin="round"/><use href="#A" fill="none" stroke="${f}" stroke-width="40" stroke-linejoin="round" transform="${up(330)}"/>`],
+    ["Gestapelt, Linie", "Als Strichzeichnung. Zwei Spitzen übereinander, jede mit ihrem eigenen Querstrich.",
+      "0 -90 1000 1140", (f) => `<path d="M130 980 L500 300 L870 980" fill="none" stroke="${f}" stroke-width="100" stroke-linejoin="miter" stroke-miterlimit="3"/><path d="M130 680 L500 0 L870 680" fill="none" stroke="${f}" stroke-width="100" stroke-linejoin="miter" stroke-miterlimit="3"/><path d="M255 760 H745" stroke="${f}" stroke-width="90"/><path d="M290 400 H710" stroke="${f}" stroke-width="90"/>`],
+    ["Gestapelt, groß und klein", "Auf dem großen A sitzt ein kleineres, nach oben verschoben. Wie Lehrer und Schüler.",
+      "-20 -420 982 1190", (f, a) => `<use href="#A" fill="${f}"/><use href="#A" fill="${a}" transform="translate(141 -400) scale(.7)"/>`],
+    ["Gestapelt, ausgestanzt", "Eine volle Fläche in Sand, aus der die zwei gestapelten A ausgeschnitten sind. Fertig als App-Icon.",
+      "0 0 1000 1000", (f, a, m, k) => `<mask id="g${k}"><rect width="1000" height="1000" fill="#fff"/><g transform="translate(240 345) scale(.55)"><use href="#A" fill="#000"/><use href="#A" fill="#000" transform="${up(330)}"/></g></mask><rect width="1000" height="1000" rx="230" fill="${a}" mask="url(#g${k})"/>`],
+  ];
+
+  // overlap colour for option "Überlagerung": draw A2 clipped by A1 in mix colour
+  const mixes = { dark: "#8C7F5E", light: "#6B6450" };
+
+  let k = 0, n = 0;
+  const svg = (vb, body) => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  const grid = document.getElementById("grid");
+  options.forEach(opt => {
+    if (typeof opt === "string") { grid.insertAdjacentHTML("beforeend", `<h2 class="group">${opt}</h2>`); return; }
+    const [name, idea, vb, draw] = opt, i = n++;
+    const dark = svg(vb, draw("#F3F2EE", "#E8D9B5", mixes.dark, k++, "#0B0B0C"));
+    const light = svg(vb, draw("#0B0B0C", "#C9B27E", mixes.light, k++, "#F3F2EE"));
+    const favD = svg(vb, draw("#F3F2EE", "#E8D9B5", mixes.dark, k++, "#0B0B0C"));
+    const favS = svg(vb, draw("#F3F2EE", "#E8D9B5", mixes.dark, k++, "#0B0B0C"));
+    grid.insertAdjacentHTML("beforeend", `
+      <section class="card">
+        <div class="meta"><b>${String(i + 1).padStart(2, "0")} ${name}</b><br>${idea}</div>
+        <div class="row">
+          <div class="tile dark">${dark}</div>
+          <div class="tile light">${light}</div>
+          <div class="small"><div class="fav dark">${favD}</div><div class="fav s dark">${favS}</div><span>Favicon</span></div>
+        </div>
+      </section>`);
+  });
+</script>
+</body>
+</html>

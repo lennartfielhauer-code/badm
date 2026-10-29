@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athenika Identity</title>
+<style>
+  @font-face { font-family: "Inter Tight"; src: url("fonts/InterTight.ttf") format("truetype"); font-weight: 100 900; }
+  @font-face { font-family: "Unbounded"; src: url("fonts/Unbounded.ttf") format("truetype"); font-weight: 200 900; }
+  .spec-big, .alt .n, .disp { font-family: "Unbounded", sans-serif; }
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #0B0B0C; --paper: #F3F2EE; --graphite: #2B2B2E; --stone: #8C8A84; --fog: #DAD8D1;
+    --sand: #E8D9B5; --deep: #3A3221;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 210mm; height: 297mm; }
+  body { font-family: "Inter Tight", sans-serif; color: var(--ink); background: var(--paper);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 8.6pt; line-height: 1.4; }
+  .page { width: 210mm; height: 297mm; display: flex; flex-direction: column; }
+
+  .hero { background: var(--ink); color: var(--paper); padding: 13mm 14mm 11mm; position: relative; }
+  .eyebrow { font-size: 7pt; letter-spacing: .14em; text-transform: uppercase; color: var(--stone); display: flex; justify-content: space-between; }
+  .hero .logo { height: 15mm; margin: 17mm 0 7mm; display: block; }
+  .tagline { font-size: 15pt; font-weight: 500; letter-spacing: -.01em; max-width: 125mm; line-height: 1.2; }
+  .tagline em { font-style: normal; color: var(--sand); }
+  .mark { position: absolute; right: 14mm; bottom: 11mm; height: 17mm; }
+
+  .body { padding: 10mm 14mm 0; flex: 1; display: flex; flex-direction: column; gap: 8mm; }
+  h2 { font-size: 7pt; letter-spacing: .14em; text-transform: uppercase; color: var(--stone); font-weight: 600; margin-bottom: 3mm; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 9mm; }
+  p + p { margin-top: 2mm; }
+  b { font-weight: 600; }
+
+  .variants { display: grid; grid-template-columns: 15mm 1fr 1fr; gap: 2.5mm; }
+  .variant { height: 15mm; border-radius: 2.5mm; display: flex; align-items: center; justify-content: center; }
+  .variant .app { width: 15mm; height: 15mm; display: block; }
+  .lock { display: flex; align-items: center; gap: 1.8mm; }
+  .lock .i { height: 6.2mm; } .lock .w { height: 2.1mm; }
+  .v1 { background: #fff; border: .3mm solid var(--fog); } .v2 { background: var(--ink); } .v3 { background: var(--deep); }
+  .note { font-size: 7pt; color: var(--stone); margin-top: 2mm; }
+
+  .palette { display: grid; grid-template-columns: 1.6fr 1.6fr 1fr 1fr 1fr 1fr 1fr; gap: 2.5mm; }
+  .sw { border-radius: 2.5mm; height: 27mm; padding: 2.5mm 3mm; display: flex; flex-direction: column; justify-content: flex-end; font-size: 6.6pt; line-height: 1.3; }
+  .sw b { font-size: 7.6pt; display: block; margin-bottom: .6mm; }
+  .sw span { opacity: .75; }
+  .light { color: var(--ink); } .dark { color: var(--paper); }
+  .ratio { display: flex; height: 2mm; border-radius: 1mm; overflow: hidden; margin-top: 2.5mm; }
+
+  .type { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; align-items: end; }
+  .spec-big { font-size: 25pt; font-weight: 600; letter-spacing: -.01em; line-height: 1; }
+  .scale div { display: flex; justify-content: space-between; align-items: baseline; border-top: .25mm solid var(--fog); padding: 1.3mm 0; }
+  .scale small { font-size: 6.6pt; color: var(--stone); white-space: nowrap; text-align: right; margin-left: 4mm; }
+
+  .alts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; }
+  .alt { background: #fff; border: .3mm solid var(--fog); border-radius: 2.5mm; padding: 3.5mm; }
+  .alt .n { font-size: 9.5pt; font-weight: 600; letter-spacing: .02em; margin-bottom: 1.5mm; }
+  .alt .rank { font-size: 6.6pt; color: var(--stone); float: right; margin-top: 1mm; }
+
+  footer { margin-top: auto; padding: 4mm 14mm; border-top: .25mm solid var(--fog); font-size: 6.6pt; color: var(--stone); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <section class="hero">
+    <div class="eyebrow"><span>Team Identity</span><span>athenika.com</span></div>
+    <img class="logo" src="athenika-unbounded-logo-paper.svg" alt="ATHENIKA">
+    <p class="tagline">Every website, <em>answering.</em><br>Your site finally talks back. In your words, in your look, and only with what is actually on it.</p>
+    <img class="mark" src="athenika-icon-sand.svg" alt="">
+  </section>
+
+  <div class="body">
+
+    <div class="cols">
+      <section>
+        <h2>The name</h2>
+        <p><b>Athena</b> was the Greek goddess of wisdom, the one who helped Odysseus find his way home. We liked that, because our job is pretty similar. Someone lands on a website with a question, and we help them find the answer.</p>
+        <p>Adding <b>ika</b> made it feel less like a myth and more like someone you would actually talk to. It is easy to say in English and German, and it just sounds friendly.</p>
+      </section>
+      <section>
+        <h2>Logo</h2>
+        <div class="variants">
+          <div class="variant"><img class="app" src="athenika-appicon-dark.svg" alt=""></div>
+          <div class="variant v1"><div class="lock"><img class="i" src="athenika-icon-ink.svg" alt=""><img class="w" src="athenika-unbounded-logo-ink.svg" alt=""></div></div>
+          <div class="variant v2"><div class="lock"><img class="i" src="athenika-icon-paper.svg" alt=""><img class="w" src="athenika-unbounded-logo-paper.svg" alt=""></div></div>
+        </div>
+        <p class="note">Unbounded SemiBold in all caps. Wide letters that feel open and friendly. Our icon is two A stacked on top of each other, the first and the last letter of Athenika. One sits a little higher, and a thin line keeps them apart, like two sheets of paper laid on top of each other.</p>
+      </section>
+    </div>
+
+    <section>
+      <h2>Colour palette</h2>
+      <div class="palette">
+        <div class="sw dark" style="background:var(--ink)"><b>Ink</b><span>#0B0B0C<br>Logo, text, hero</span></div>
+        <div class="sw light" style="background:var(--paper);border:.3mm solid var(--fog)"><b>Paper</b><span>#F3F2EE<br>Backgrounds</span></div>
+        <div class="sw dark" style="background:var(--graphite)"><b>Graphite</b><span>#2B2B2E<br>Surfaces</span></div>
+        <div class="sw light" style="background:var(--stone)"><b>Stone</b><span>#8C8A84<br>Secondary text</span></div>
+        <div class="sw light" style="background:var(--fog)"><b>Fog</b><span>#DAD8D1<br>Lines</span></div>
+        <div class="sw light" style="background:var(--sand)"><b>Marble Sand</b><span>#E8D9B5<br>Accent only</span></div>
+        <div class="sw dark" style="background:var(--deep)"><b>Temple Bronze</b><span>#3A3221<br>Accent surfaces</span></div>
+      </div>
+      <div class="ratio">
+        <div style="flex:45;background:var(--ink)"></div><div style="flex:35;background:var(--paper);border:.3mm solid var(--fog)"></div>
+        <div style="flex:12;background:var(--stone)"></div><div style="flex:5;background:var(--deep)"></div><div style="flex:3;background:var(--sand)"></div>
+      </div>
+      <p class="note">We kept it mostly black and warm white, so the brand feels calm and grown up. Then we added one soft accent, a warm marble sand that reminds us of the old temples in Athens. We use it rarely, so it still feels special.</p>
+    </section>
+
+    <section class="type">
+      <div>
+        <h2>Typography</h2>
+        <div class="spec-big">Unbounded</div>
+        <p class="note">Unbounded for the logo and headlines, Inter Tight for everything you read. Both are free and work well on any screen.</p>
+      </div>
+      <div class="scale">
+        <div><span class="disp" style="font-size:12pt;font-weight:600;letter-spacing:.02em">ATHENIKA</span><small>Logo, SemiBold, caps</small></div>
+        <div><span class="disp" style="font-size:9.5pt;font-weight:500">Ask anything about this site</span><small>Headline, Unbounded Medium</small></div>
+        <div><span style="font-size:8.6pt">Answers come only from your own content.</span><small>Body, Inter Tight Regular</small></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Next best options and why we passed</h2>
+      <div class="alts">
+        <div class="alt"><span class="rank">#2</span><div class="n">ATHENIQA</div>We loved the hidden IQ. But say it out loud and nobody knows how to spell it. People would end up typing Athenika anyway.</div>
+        <div class="alt"><span class="rank">#3</span><div class="n">ATHONYX</div>Strong and a little mysterious, Athena with a touch of black onyx stone. But it felt cold, almost like a gaming brand. We wanted something people actually enjoy talking to.</div>
+        <div class="alt"><span class="rank">#4</span><div class="n">PAGESOUL</div>Warm and easy to remember. But it sounded more like a poetry blog than a product, and soul felt a bit vague for something businesses pay for.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer></footer>
+</div>
+</body>
+</html>

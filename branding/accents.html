@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athenika Akzentfarben</title>
+<style>
+  @font-face { font-family: "Inter Tight"; src: url("fonts/InterTight.ttf") format("truetype"); font-weight: 100 900; }
+  :root { --ink: #0B0B0C; --paper: #F3F2EE; --stone: #8C8A84; --fog: #DAD8D1; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter Tight", sans-serif; background: var(--paper); color: var(--ink); padding: 28px 32px 64px; }
+  h1 { font-size: 15px; font-weight: 600; margin-bottom: 20px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 16px; }
+  .card { border-radius: 14px; overflow: hidden; border: 1px solid var(--fog); background: #fff; }
+  .hero { background: var(--ink); color: var(--paper); padding: 22px 24px; position: relative; }
+  .logo { font-size: 30px; font-weight: 600; letter-spacing: .06em; }
+  .tag { font-size: 15px; font-weight: 500; margin-top: 18px; }
+  .dot { position: absolute; right: 24px; bottom: 22px; width: 22px; height: 22px; border-radius: 50%; }
+  .light { padding: 16px 24px 20px; display: flex; align-items: center; gap: 12px; }
+  .btn { font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; }
+  .chip { font-size: 12px; padding: 5px 10px; border-radius: 999px; }
+  .meta { margin-left: auto; text-align: right; font-size: 12px; color: var(--stone); line-height: 1.4; }
+  .meta b { color: var(--ink); font-size: 13px; }
+  @media (max-width: 480px) { body { padding: 20px 16px; } main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Athenika – Akzentfarben im Vergleich</h1>
+<main id="grid"></main>
+<script>
+  // [Nr-Name, Signal, Deep, Text auf Signal, Idee]
+  const accents = [
+    ["Olive Signal", "#C8F03C", "#2F3A12", "#0B0B0C", "aktuell – Athenas Ölbaum"],
+    ["Owl Amber", "#FFB21E", "#3A2A0B", "#0B0B0C", "Augen der Eule, warm"],
+    ["Ember", "#FF5A1F", "#3B1608", "#0B0B0C", "Glut, energiegeladen – Nomos-Gefühl"],
+    ["Aegean Blue", "#3D6BFF", "#0F1A3D", "#FFFFFF", "Ägäis, Vertrauen – Fintech"],
+    ["Electric Violet", "#8B5CFF", "#22124A", "#FFFFFF", "modern, KI-typisch"],
+    ["Coral", "#FF6F61", "#3A1414", "#0B0B0C", "freundlich, nahbar"],
+    ["Mint", "#6EE7C0", "#0E3A31", "#0B0B0C", "frisch, ruhig"],
+    ["Marble Sand", "#E8D9B5", "#3A3221", "#0B0B0C", "Marmor & Tempel – sehr zurückhaltend"],
+    ["Mono Stone", "#8C8A84", "#2B2B2E", "#FFFFFF", "nur Grau, warm – wie Nomos"],
+    ["Mono Silver", "#C9C7C1", "#2B2B2E", "#0B0B0C", "helles Silbergrau, edel"],
+    ["Mono Cool Grey", "#9AA0A6", "#24272B", "#0B0B0C", "kühles Grau, technischer"],
+    ["Mono White", "#F3F2EE", "#2B2B2E", "#0B0B0C", "gar keine Farbe – nur Schwarz/Weiß"],
+    ["Signal Red", "#FF3B30", "#3D0E0B", "#FFFFFF", "laut, selbstbewusst"],
+    ["Lemon", "#FFE45C", "#3A3410", "#0B0B0C", "hell, optimistisch"],
+    ["Sky", "#8FD3FF", "#0E2A3D", "#0B0B0C", "luftig, freundliches Blau"],
+    ["Lilac", "#C7B8FF", "#251C47", "#0B0B0C", "weich, leicht verspielt"],
+    ["Pink", "#FF7AC6", "#3D1230", "#0B0B0C", "mutig, auffällig"],
+    ["Terracotta", "#D2643F", "#3A190E", "#FFFFFF", "Tonvasen der Antike, erdig"],
+    ["Forest", "#2E9E6B", "#0E2E20", "#FFFFFF", "satt grün, seriös"],
+    ["Cobalt", "#1F4BFF", "#0A1645", "#FFFFFF", "kräftiges Blau, klassisch"],
+  ];
+  const grid = document.getElementById("grid");
+  accents.forEach(([name, sig, deep, on, idea], i) => {
+    grid.insertAdjacentHTML("beforeend", `
+      <section class="card">
+        <div class="hero">
+          <div class="logo">ATHENIKA</div>
+          <div class="tag">Every website, <span style="color:${sig}">answering.</span></div>
+          <div class="dot" style="background:${sig}"></div>
+        </div>
+        <div class="light">
+          <span class="btn" style="background:${sig};color:${on}">Ask a question</span>
+          <span class="chip" style="background:${deep};color:${sig}">Deep</span>
+          <div class="meta"><b>${String(i + 1).padStart(2, "0")} ${name}</b><br>${sig} · ${deep}<br>${idea}</div>
+        </div>
+      </section>`);
+  });
+</script>
+</body>
+</html>
