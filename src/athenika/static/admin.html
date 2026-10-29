@@ -27,6 +27,14 @@
     dt { font-weight: 600; margin-top: 10px; } dd { margin: 2px 0 0; color: var(--graphite); word-break: break-all; }
     dd ul { margin: 4px 0 0; padding-left: 18px; word-break: normal; }
     a { color: var(--ink); text-decoration-color: var(--sand); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    h2 { font-family: Unbounded, system-ui, sans-serif; font-weight: 500; font-size: 18px; margin: 48px 0 12px; }
+    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--fog); }
+    button.secondary:hover { background: var(--paper); }
+    .lead { padding: 12px 0; border-top: 1px solid var(--fog); }
+    .lead:first-child { border-top: 0; padding-top: 0; }
+    .lead .meta { color: var(--stone); font-size: 13px; }
+    .lead summary { cursor: pointer; color: var(--graphite); font-size: 14px; margin-top: 4px; }
+    .lead .turn { margin: 6px 0 0; font-size: 14px; white-space: pre-wrap; }
     footer { margin-top: 48px; color: var(--stone); font-size: 13px; }
   </style>
 </head>
@@ -37,6 +45,10 @@
   <p class="sub">Website-URL eingeben → Athenika liest Inhalte und Design aus → Snippet einbinden.</p>
   <form id="f"><input id="url" placeholder="https://example.com" required><input id="token" type="password" placeholder="Admin-Passwort (falls gesetzt)" autocomplete="current-password"><button>Assistent erstellen</button></form>
   <div id="out"></div>
+  <h2>Anfragen aus dem Chat</h2>
+  <p class="sub">E-Mail-Adressen, die Besucher über das Kontaktformular im Chat hinterlassen haben. Braucht das Admin-Passwort oben.</p>
+  <button class="secondary" id="load-leads">Anfragen anzeigen</button>
+  <div id="leads"></div>
   <footer>Athenika · Uni-Projekt · Prototyp</footer>
 </main>
 <script>
@@ -55,6 +67,23 @@ document.getElementById("f").onsubmit = async (e) => {
   if (resp.status === 429) return (out.innerHTML = `<div class="card">Zu viele Crawls – bitte später nochmal versuchen.</div>`);
   const { id } = await resp.json();
   poll(id);
+};
+
+document.getElementById("load-leads").onclick = async () => {
+  const box = document.getElementById("leads");
+  const resp = await fetch("/api/leads", { headers: { "X-Admin-Token": document.getElementById("token").value } });
+  if (resp.status === 401) return (box.innerHTML = `<div class="card">Falsches Admin-Passwort.</div>`);
+  if (resp.status === 403) return (box.innerHTML = `<div class="card">Auf dem Server ist kein Admin-Passwort gesetzt.</div>`);
+  if (!resp.ok) return (box.innerHTML = `<div class="card">Fehler beim Laden (${resp.status}).</div>`);
+  const leads = await resp.json();
+  if (!leads.length) return (box.innerHTML = `<div class="card">Noch keine Anfragen.</div>`);
+  const strip = (s) => String(s).split("[[LEAD]]").join("").trim();
+  box.innerHTML = `<div class="card">${leads.map((l) => `<div class="lead">
+      <strong><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></strong>
+      <div class="meta">${esc(l.site_name)} · ${new Date(l.created).toLocaleString("de-DE")}</div>
+      <details><summary>Chatverlauf (${(l.conversation || []).length} Nachrichten)</summary>
+        ${(l.conversation || []).map((m) => `<p class="turn"><b>${m.role === "user" ? "Besucher" : "Assistent"}:</b> ${esc(strip(m.content))}</p>`).join("")}
+      </details></div>`).join("")}</div>`;
 };
 
 async function poll(id) {

@@ -19,6 +19,15 @@ services:
         sync: false
       - key: ADMIN_TOKEN
         sync: false
+      # Contact requests from the chat: stored in Supabase, notification mails via Resend (see src/athenika/leads.py).
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: LEAD_NOTIFY_EMAIL
+        sync: false
       - key: TRUST_PROXY
         value: "true"
       - key: PYTHON_VERSION

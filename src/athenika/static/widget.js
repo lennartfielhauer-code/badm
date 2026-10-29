@@ -22,6 +22,12 @@
       powered: "KI-Assistent von Athenika · Antworten können Fehler enthalten",
       privacy: (provider) => `Deine Fragen werden zur Beantwortung an ${provider} übermittelt. Bitte gib keine persönlichen Daten ein.`,
       privacyLink: "Datenschutz",
+      leadText: (name) => `Hinterlass deine E-Mail-Adresse, dann meldet sich ${name} bei dir.`,
+      leadEmail: "deine@email.de",
+      leadConsent: "Ich bin einverstanden, dass meine E-Mail-Adresse und dieser Chatverlauf gespeichert und für die Kontaktaufnahme genutzt werden.",
+      leadSubmit: "Absenden",
+      leadThanks: (name, email) => `Danke! ${name} meldet sich bei dir unter ${email}.`,
+      leadInvalid: "Bitte gib eine gültige E-Mail-Adresse ein und bestätige die Einwilligung.",
     },
     en: {
       greeting: "Hi! 👋 How can I help? Ask me anything about this website.",
@@ -34,6 +40,12 @@
       powered: "AI assistant by Athenika · answers may contain mistakes",
       privacy: (provider) => `Your questions are sent to ${provider} to generate answers. Please don't enter personal data.`,
       privacyLink: "Privacy policy",
+      leadText: (name) => `Leave your e-mail address and ${name} will get back to you.`,
+      leadEmail: "you@example.com",
+      leadConsent: "I agree that my e-mail address and this chat are stored and used to contact me.",
+      leadSubmit: "Send",
+      leadThanks: (name, email) => `Thank you! ${name} will contact you at ${email}.`,
+      leadInvalid: "Please enter a valid e-mail address and confirm your consent.",
     },
   };
 
@@ -53,6 +65,12 @@
       /datenschutz|privacy|privatsph/i.test(a.getAttribute("href") + " " + a.textContent)
     );
     return link ? link.href : "";
+  }
+
+  // The model ends a message with [[LEAD]] when a contact offer fits; never show the marker (or a half-streamed one).
+  const LEAD = "[[LEAD]]";
+  function stripLead(text) {
+    return text.split(LEAD).join("").replace(/\[(\[(L(E(A(D(\]\]?)?)?)?)?)?)?$/, "").trimEnd();
   }
 
   function escapeHtml(s) {
@@ -117,6 +135,17 @@
       input:focus { border-color: ${t.primary}; }
       form button { border: 0; border-radius: 999px; padding: 0 16px; background: ${t.primary}; color: ${t.text_on_primary}; font: inherit; font-weight: 600; cursor: pointer; }
       form button:disabled { opacity: .5; cursor: default; }
+      .lead { background: #fff; border: 1px solid ${t.primary}; border-radius: 14px; padding: 12px 13px; align-self: stretch;
+        display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+      .lead p { margin: 0; }
+      .lead input[type=email] { border-radius: 10px; }
+      .lead label { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #555; line-height: 1.35; }
+      .lead label input { flex: none; width: auto; margin: 2px 0 0; padding: 0; accent-color: ${t.primary}; }
+      .lead button { align-self: flex-start; border: 0; border-radius: 999px; padding: 9px 16px; background: ${t.primary};
+        color: ${t.text_on_primary}; font: inherit; font-weight: 600; cursor: pointer; }
+      .lead button:disabled { opacity: .5; cursor: default; }
+      .lead a { color: inherit; }
+      .lead .err { color: #b42318; font-size: 12px; }
       .foot { font-size: 11px; line-height: 1.35; color: #888; text-align: center; padding: 0 12px 8px; background: #fff; }
       .foot p { margin: 0; } .foot p + p { margin-top: 2px; }
       .foot a { color: inherit; }
@@ -174,6 +203,51 @@
     const input = root.querySelector("input");
     const sendBtn = form.querySelector("button");
     const history = [];
+    const siteName = theme.name || "das Team";
+    let leadShown = false;
+
+    function showLeadForm() {
+      leadShown = true;
+      const card = document.createElement("form");
+      card.className = "lead";
+      card.innerHTML = `
+        <p>${escapeHtml(t.leadText(siteName))}</p>
+        <input type="email" required maxlength="254" placeholder="${t.leadEmail}" aria-label="E-Mail" autocomplete="email">
+        <label><input type="checkbox" required><span>${escapeHtml(t.leadConsent)}${
+          /^https?:/.test(privacyUrl) ? ` <a href="${escapeHtml(privacyUrl)}" target="_blank" rel="noopener">${t.privacyLink}</a>` : ""
+        }</span></label>
+        <div class="err" hidden></div>
+        <button type="submit">${t.leadSubmit}</button>`;
+      const [email, consent] = card.querySelectorAll("input");
+      const err = card.querySelector(".err");
+      const btn = card.querySelector("button");
+      card.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!email.value.trim() || !consent.checked) {
+          err.textContent = t.leadInvalid;
+          err.hidden = false;
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const resp = await fetch(`${apiBase}/api/leads/${siteId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.value.trim(), consent: true, page: location.href, messages: history.slice(-20) }),
+          });
+          if (resp.status === 422) throw new Error("invalid");
+          if (resp.status === 429) throw new Error("rate");
+          if (!resp.ok) throw new Error(resp.status);
+          card.replaceWith(addMessage("assistant", t.leadThanks(siteName, email.value.trim())));
+        } catch (ex) {
+          err.textContent = ex.message === "invalid" ? t.leadInvalid : ex.message === "rate" ? t.rateLimited : t.error;
+          err.hidden = false;
+          btn.disabled = false;
+        }
+      };
+      msgs.appendChild(card);
+      msgs.scrollTop = Math.min(msgs.scrollHeight, card.offsetTop - msgs.offsetTop - 12);
+    }
 
     function addMessage(role, text) {
       const el = document.createElement("div");
@@ -243,11 +317,13 @@
           // "\x1e" = server discarded the partial answer (retry with another model, or an error notice).
           const reset = answer.lastIndexOf("\x1e");
           if (reset !== -1) answer = answer.slice(reset + 1);
-          bot.innerHTML = answer ? renderMarkdown(answer) : '<span class="typing"><span></span><span></span><span></span></span>';
+          bot.innerHTML = stripLead(answer) ? renderMarkdown(stripLead(answer)) : '<span class="typing"><span></span><span></span><span></span></span>';
           // Follow the answer, but stop once its start would scroll out of view.
           msgs.scrollTop = Math.min(msgs.scrollHeight, bot.offsetTop - msgs.offsetTop - 12);
         }
+        // Keep the marker in the history so the model knows it already made the offer.
         history.push({ role: "assistant", content: answer });
+        if (answer.includes(LEAD) && !leadShown) showLeadForm();
       } catch (err) {
         bot.innerHTML = renderMarkdown(err.message === "rate" ? t.rateLimited : t.error);
         history.pop();

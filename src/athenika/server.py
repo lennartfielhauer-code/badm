@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import secrets
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import ratelimit, store
+from . import leads, ratelimit, store
 from .chat import PROVIDER_LABEL, RESET, answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
@@ -45,10 +46,25 @@ class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1, max_length=20)
 
 
+class LeadRequest(BaseModel):
+    email: str = Field(max_length=254)
+    consent: bool
+    page: str = Field(default="", max_length=500)
+    messages: list[Message] = Field(default=[], max_length=20)
+
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 def client_ip(request: Request) -> str:
     if TRUST_PROXY and (forwarded := request.headers.get("x-forwarded-for")):
         return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+def require_admin(token: str) -> None:
+    if ADMIN_TOKEN and not secrets.compare_digest(token, ADMIN_TOKEN):
+        raise HTTPException(401, "Invalid admin token")
 
 
 def enforce(*buckets: tuple[str, str]) -> None:
@@ -60,8 +76,7 @@ def enforce(*buckets: tuple[str, str]) -> None:
 def create_site(
     req: SiteRequest, request: Request, background: BackgroundTasks, x_admin_token: str = Header(default="")
 ) -> dict:
-    if ADMIN_TOKEN and not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
-        raise HTTPException(401, "Invalid admin token")
+    require_admin(x_admin_token)
     enforce(("crawl_ip_hour", client_ip(request)))
     site_id = store.site_id_for(req.url)
     background.add_task(ingest, req.url, req.max_pages)
@@ -101,6 +116,31 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
             yield unavailable
 
     return StreamingResponse(generate(), media_type="text/plain; charset=utf-8")
+
+
+@app.post("/api/leads/{site_id}")
+def create_lead(site_id: str, req: LeadRequest, request: Request, background: BackgroundTasks) -> dict:
+    """A visitor leaves their e-mail address in the chat so the site's team can contact them."""
+    if not store.load_site(site_id):
+        raise HTTPException(404, "Unknown site")
+    email = req.email.strip()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(422, "Invalid e-mail address")
+    if not req.consent:
+        raise HTTPException(422, "Consent required")
+    enforce(("lead_ip_hour", client_ip(request)))
+    lead = leads.save_lead(site_id, email, req.page, [m.model_dump() for m in req.messages])
+    background.add_task(leads.notify, lead)
+    return {"ok": True}
+
+
+@app.get("/api/leads")
+def get_leads(x_admin_token: str = Header(default="")) -> list[dict]:
+    if not ADMIN_TOKEN:
+        # Without a password anybody could read visitors' e-mail addresses.
+        raise HTTPException(403, "Set ADMIN_TOKEN to view leads")
+    require_admin(x_admin_token)
+    return leads.list_leads()
 
 
 @app.get("/health")

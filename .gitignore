@@ -12,3 +12,7 @@ wheels/
 .env
 data/
 .DS_Store
+# Verworfene Inter-Tight-Logovariante (nur lokal)
+branding/athenika-intertight-logo-*.svg
+branding/Athenika-Identity-InterTight.pdf
+branding/identity-intertight.html

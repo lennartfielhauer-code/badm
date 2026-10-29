@@ -21,6 +21,7 @@ LIMITS = {
     "chat_ip_day": (_env_int("RATE_CHAT_PER_DAY", 100), DAY),
     "chat_site_day": (_env_int("RATE_SITE_PER_DAY", 1000), DAY),
     "crawl_ip_hour": (_env_int("RATE_CRAWL_PER_HOUR", 5), 60 * MINUTE),
+    "lead_ip_hour": (_env_int("RATE_LEADS_PER_HOUR", 5), 60 * MINUTE),
 }
 
 _hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)

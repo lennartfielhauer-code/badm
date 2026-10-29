@@ -17,6 +17,7 @@ eintippen), Ergebnisse ehrlich berichten. Lennart ist Hauptansprechpartner; Max 
 | `src/athenika/store.py` | Daten unter `DATA_DIR/<site-id>/` (site/pages/chunks.json, embeddings.npy), Suche |
 | `src/athenika/chat.py` | Prompt + LLM-Aufruf (Gemini oder Claude), Streaming |
 | `src/athenika/server.py` | FastAPI: Admin-Seite `/`, API, `/widget.js`, `/preview/<id>`, `/health` |
+| `src/athenika/leads.py` | Kontaktanfragen aus dem Chat: Supabase oder `DATA_DIR/leads.jsonl`, Mail via Resend |
 | `src/athenika/ratelimit.py` | In-Memory-Limits pro IP und pro Site |
 | `src/athenika/static/widget.js` | Einbettbares Widget (Shadow DOM) |
 
@@ -51,6 +52,12 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 - **Fragevorschläge**: Beim Crawl erzeugt das LLM 4 Fragen (DE+EN), die die Website beantwortet
   (`suggestions` in `site.json`). Das Widget zeigt sie als Buttons unter der Begrüßung. Schlägt das fehl, läuft der
   Chat trotzdem.
+- **Kontaktanfrage (Sales)**: Bei Kauf-/Buchungs-/Beratungsinteresse bietet der Bot einmal pro Gespräch an, dass
+  sich das Team meldet, und hängt `[[LEAD]]` an. Das Widget blendet den Marker aus und zeigt ein E-Mail-Formular
+  mit Einwilligung → `POST /api/leads/<id>`. Ansicht im Admin-Panel („Anfragen anzeigen“, `GET /api/leads`, nur mit
+  `ADMIN_TOKEN`). Ohne `SUPABASE_URL`/`SUPABASE_SERVICE_KEY` landen Anfragen in einer Datei, die auf Render bei jedem
+  Neustart/Einschlafen verloren geht. Tabelle anlegen: `deploy/supabase.sql`. Benachrichtigung per Mail nur mit
+  `RESEND_API_KEY` + `LEAD_NOTIFY_EMAIL` (Test-Absender von Resend schickt nur an die eigene Account-Adresse).
 - Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.
@@ -86,8 +93,8 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 1. Keys erneuern (Anthropic-Key, Gemini-Key und Admin-Token standen im Chat).
 2. Gemini-Limit vor Präsentationen bedenken (bezahlte Stufe oder Claude).
 3. Ziel-Branche: **Energie-Handwerk** (Wärmepumpe, PV, Wallbox; später Stadtwerke). Nächstes: Energie-Test-Website
-   von Max (Vorlage: `TODO-energie.md` in Max' Repo), Anfrage direkt im Chat (Eckdaten + Zustimmung → E-Mail,
-   braucht Datenbank + Mail-Dienst), wöchentlicher Neu-Crawl.
+   von Max (Vorlage: `TODO-energie.md` in Max' Repo), Supabase + Resend für die Kontaktanfragen einrichten, danach
+   Eckdaten (PLZ, Gebäude, Heizung) im Chat abfragen, wöchentlicher Neu-Crawl.
 4. Eigene Domain (z. B. athenika.de); erst dann neuer Render-Dienst und neue Widget-Adresse.
 5. Student Helper: Phase 1 Upload (PDF/Folien/Blackboard-Export) mit Quellenangaben; Phase 2 Blackboard
    REST API mit OAuth – braucht Freigabe der Uni-IT. Kein Gemini Free Tier für Studierendendaten.
