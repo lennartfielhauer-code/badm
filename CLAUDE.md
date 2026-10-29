@@ -82,6 +82,6 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 3. Ziel-Branche: **Energie-Handwerk** (Wärmepumpe, PV, Wallbox; später Stadtwerke). Nächstes: Energie-Test-Website
    von Max (Vorlage: `TODO-energie.md` in Max' Repo), Anfrage direkt im Chat (Eckdaten + Zustimmung → E-Mail,
    braucht Datenbank + Mail-Dienst), wöchentlicher Neu-Crawl.
-5. Produktname fehlt noch (Ideen: Lotse, Kompass, Wabe, Alma); danach „Site Chatbot“ umbenennen.
-6. Student Helper: Phase 1 Upload (PDF/Folien/Blackboard-Export) mit Quellenangaben; Phase 2 Blackboard
+4. Produktname fehlt noch (Ideen: Lotse, Kompass, Wabe, Alma); danach „Site Chatbot“ umbenennen.
+5. Student Helper: Phase 1 Upload (PDF/Folien/Blackboard-Export) mit Quellenangaben; Phase 2 Blackboard
    REST API mit OAuth – braucht Freigabe der Uni-IT. Kein Gemini Free Tier für Studierendendaten.
