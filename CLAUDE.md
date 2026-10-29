@@ -25,10 +25,13 @@ eintippen), Ergebnisse ehrlich berichten. Lennart ist Hauptansprechpartner; Max 
 uv sync --extra semantic                      # lokal inkl. Embedding-Modell
 uv run site-chatbot crawl <url> --max-pages 50
 uv run site-chatbot serve                     # http://localhost:8000
+uv run site-chatbot test <site-id>            # Testfragen aus tests/cases/<site-id>.json gegen den Server
+uv run site-chatbot test <site-id> --server https://site-chatbot-4d1l.onrender.com
 ```
 
 `uv` liegt unter `~/Library/Python/3.9/bin` (ggf. zum PATH hinzufügen). System-Python ist nur 3.9.
-Keine Test-Suite vorhanden; nach Änderungen am Chat die Testfälle unten gegen die Imkerei-Seite laufen lassen.
+Nach Änderungen am Chat `site-chatbot test euphonious-churros-1bbf25-netlify-app` laufen lassen (alle müssen
+bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfragen, daher Pausen dazwischen.
 
 ## Wichtige Entscheidungen (nicht zurückbauen ohne Grund)
 
@@ -43,7 +46,9 @@ Keine Test-Suite vorhanden; nach Änderungen am Chat die Testfälle unten gegen 
 - **Claude** (`LLM_PROVIDER=anthropic`) funktioniert weiter, Key braucht Header `anthropic-workspace-id`
   (`ANTHROPIC_WORKSPACE_ID`). Anthropic-Guthaben war am 22.10.2026 leer.
 - `/widget.js` mit `Cache-Control: no-cache` – Cloudflare hatte sonst alte Versionen ausgeliefert.
-- Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`.
+- Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
+  `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
+  `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.
   In der Vorschau testbar: `/preview/<id>?bottom=80`.
 
 ## Hosting
@@ -74,8 +79,9 @@ Keine Test-Suite vorhanden; nach Änderungen am Chat die Testfälle unten gegen 
 
 1. Keys erneuern (Anthropic-Key, Gemini-Key und Admin-Token standen im Chat).
 2. Gemini-Limit vor Präsentationen bedenken (bezahlte Stufe oder Claude).
-3. Datenschutz-Hinweis im Widget (Fragen gehen an Google).
-4. Testfälle als automatisches Skript (Qualitätsnachweis für die Abgabe).
+3. Ziel-Branche: **Energie-Handwerk** (Wärmepumpe, PV, Wallbox; später Stadtwerke). Nächstes: Energie-Test-Website
+   von Max (Vorlage: `TODO-energie.md` in Max' Repo), Anfrage direkt im Chat (Eckdaten + Zustimmung → E-Mail,
+   braucht Datenbank + Mail-Dienst), wöchentlicher Neu-Crawl.
 5. Produktname fehlt noch (Ideen: Lotse, Kompass, Wabe, Alma); danach „Site Chatbot“ umbenennen.
 6. Student Helper: Phase 1 Upload (PDF/Folien/Blackboard-Export) mit Quellenangaben; Phase 2 Blackboard
    REST API mit OAuth – braucht Freigabe der Uni-IT. Kein Gemini Free Tier für Studierendendaten.

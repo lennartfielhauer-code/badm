@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import ratelimit, store
-from .chat import RESET, answer_stream
+from .chat import PROVIDER_LABEL, RESET, answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
 
@@ -73,7 +73,7 @@ def get_site(site_id: str) -> dict:
     site = store.load_site(site_id)
     if not site:
         raise HTTPException(404, "Unknown site")
-    return site
+    return {**site, "llm_provider": PROVIDER_LABEL}
 
 
 @app.post("/api/chat/{site_id}")

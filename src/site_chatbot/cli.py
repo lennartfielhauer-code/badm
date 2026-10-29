@@ -1,4 +1,4 @@
-"""Command line entry point: `site-chatbot crawl <url>` and `site-chatbot serve`."""
+"""Command line entry point: `site-chatbot crawl <url>`, `site-chatbot serve` and `site-chatbot test <site-id>`."""
 
 from __future__ import annotations
 
@@ -16,6 +16,12 @@ def main() -> None:
     serve_cmd = sub.add_parser("serve", help="Start the API and widget server")
     serve_cmd.add_argument("--port", type=int, default=8000)
 
+    test_cmd = sub.add_parser("test", help="Ask the test questions in tests/cases/<site-id>.json and check the answers")
+    test_cmd.add_argument("site_id")
+    test_cmd.add_argument("--server", default="http://localhost:8000")
+    test_cmd.add_argument("--pause", type=float, default=8, help="seconds between questions (Gemini rate limit)")
+    test_cmd.add_argument("--only", help="run only cases whose name contains this text")
+
     args = parser.parse_args()
     if args.command == "crawl":
         from .ingest import ingest
@@ -30,6 +36,10 @@ def main() -> None:
         print(f"Theme: {site['theme']}")
         print(f'\nEmbed snippet:\n<script src="http://localhost:8000/widget.js" data-site="{site_id}" defer></script>')
         print(f"Preview: http://localhost:8000/preview/{site_id}")
+    elif args.command == "test":
+        from .evaluate import run
+
+        raise SystemExit(0 if run(args.server, args.site_id, args.pause, args.only) else 1)
     else:
         import uvicorn
 

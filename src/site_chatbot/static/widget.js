@@ -2,6 +2,7 @@
  * Site Chatbot widget.
  * Embed: <script src="https://YOUR-SERVER/widget.js" data-site="SITE_ID" defer></script>
  * Optional overrides: data-primary="#ff0066" data-lang="en" data-position="left" data-bottom="80" (px from the bottom edge)
+ *   data-privacy="https://…/datenschutz" (link in the privacy notice; by default the page's own privacy link is used)
  */
 (function () {
   const script = document.currentScript;
@@ -19,6 +20,8 @@
       error: "Da ist etwas schiefgelaufen. Bitte versuche es nochmal.",
       rateLimited: "Du hast gerade sehr viele Fragen gestellt. Bitte warte kurz und versuch es dann nochmal.",
       powered: "KI-Assistent · Antworten können Fehler enthalten",
+      privacy: (provider) => `Deine Fragen werden zur Beantwortung an ${provider} übermittelt. Bitte gib keine persönlichen Daten ein.`,
+      privacyLink: "Datenschutz",
     },
     en: {
       greeting: "Hi! 👋 How can I help? Ask me anything about this website.",
@@ -29,6 +32,8 @@
       error: "Something went wrong. Please try again.",
       rateLimited: "You've sent a lot of questions just now. Please wait a moment and try again.",
       powered: "AI assistant · answers may contain mistakes",
+      privacy: (provider) => `Your questions are sent to ${provider} to generate answers. Please don't enter personal data.`,
+      privacyLink: "Privacy policy",
     },
   };
 
@@ -39,6 +44,15 @@
       if (I18N[code]) return code;
     }
     return "de";
+  }
+
+  // The site's own privacy policy: explicit data-privacy, else the first matching link on the page.
+  function findPrivacyUrl() {
+    if (script.dataset.privacy) return script.dataset.privacy;
+    const link = Array.from(document.querySelectorAll("a[href]")).find((a) =>
+      /datenschutz|privacy|privatsph/i.test(a.getAttribute("href") + " " + a.textContent)
+    );
+    return link ? link.href : "";
   }
 
   function escapeHtml(s) {
@@ -99,7 +113,9 @@
       input:focus { border-color: ${t.primary}; }
       form button { border: 0; border-radius: 999px; padding: 0 16px; background: ${t.primary}; color: ${t.text_on_primary}; font: inherit; font-weight: 600; cursor: pointer; }
       form button:disabled { opacity: .5; cursor: default; }
-      .foot { font-size: 11px; color: #888; text-align: center; padding: 0 0 8px; background: #fff; }
+      .foot { font-size: 11px; line-height: 1.35; color: #888; text-align: center; padding: 0 12px 8px; background: #fff; }
+      .foot p { margin: 0; } .foot p + p { margin-top: 2px; }
+      .foot a { color: inherit; }
       @media (max-width: 480px) {
         .wrap { right: 16px; left: auto; bottom: 16px; }
         .panel { position: fixed; inset: 0; width: 100vw; height: 100dvh; border-radius: 0; }
@@ -120,6 +136,12 @@
     if (script.dataset.primary) theme.primary = script.dataset.primary;
     const lang = pickLang(theme.lang);
     const t = I18N[lang];
+    const privacyUrl = findPrivacyUrl();
+    const privacyNotice =
+      escapeHtml(t.privacy(site.llm_provider || (lang === "de" ? "einen KI-Anbieter" : "an AI provider"))) +
+      (/^https?:/.test(privacyUrl)
+        ? ` <a href="${escapeHtml(privacyUrl)}" target="_blank" rel="noopener">${t.privacyLink}</a>`
+        : "");
 
     const host = document.createElement("div");
     document.body.appendChild(host);
@@ -135,7 +157,7 @@
           </div>
           <div class="msgs" aria-live="polite"></div>
           <form><input placeholder="${t.placeholder}" maxlength="1000" aria-label="${t.placeholder}"><button type="submit">${t.send}</button></form>
-          <div class="foot">${t.powered}</div>
+          <div class="foot"><p>${t.powered}</p><p>${privacyNotice}</p></div>
         </div>
         <button class="bubble" aria-label="${t.open}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>

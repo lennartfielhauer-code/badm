@@ -8,6 +8,8 @@ from collections.abc import Iterator
 from . import store
 
 PROVIDER = os.getenv("LLM_PROVIDER", "anthropic").lower()
+# Named in the widget's privacy notice: visitors' questions are sent to this company.
+PROVIDER_LABEL = "Google (Gemini)" if PROVIDER == "gemini" else "Anthropic (Claude)"
 MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 EFFORT = os.getenv("CLAUDE_EFFORT", "low")
 # Tried in order: the free tier allows only a few requests per minute *per model*, so when one model
