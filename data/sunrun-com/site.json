@@ -1,0 +1,33 @@
+{
+  "id": "sunrun-com",
+  "url": "https://www.sunrun.com",
+  "status": "ready",
+  "pages": 50,
+  "updated": 1793818151.325998,
+  "theme": {
+    "primary": "#1f2647",
+    "text_on_primary": "#ffffff",
+    "font": "Roobert,sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "radius": "12px",
+    "logo": "https://www.sunrun.com/favicon.ico",
+    "name": "Sunrun",
+    "lang": "en"
+  },
+  "chunks": 209,
+  "blocked_by_robots": 0,
+  "crawl_delay": 0.0,
+  "suggestions": {
+    "de": [
+      "Wie lange halten Solaranlagen?",
+      "Was passiert, wenn du umziehst?",
+      "Wie viel kannst du mit Solar sparen?",
+      "Was kostet Sunrun Pro Monitoring?"
+    ],
+    "en": [
+      "How long do solar panels last?",
+      "What happens if I move?",
+      "How much can I save with solar?",
+      "How much does Sunrun Pro Monitoring cost?"
+    ]
+  }
+}
