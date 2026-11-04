@@ -10,6 +10,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import unquote
 
 import anthropic
 import httpx
@@ -19,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import analytics, leads, ratelimit, store
+from . import analytics, documents, leads, ratelimit, store
 from .chat import PROVIDER_LABEL, RESET, answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
@@ -175,7 +176,8 @@ def get_dashboard(site_id: str, x_admin_token: str = Header(default="")) -> dict
     return {
         "site": {"name": site["theme"].get("name"), "url": site["url"], "theme": site["theme"], "pages": site.get("pages")},
         "stats": analytics.dashboard(site_id),
-        "knowledge": store.load_knowledge(site_id),
+        # File texts can be long; the dashboard only lists them.
+        "knowledge": [{**e, "text": e["text"][:300]} if e.get("type") == "file" else e for e in store.load_knowledge(site_id)],
     }
 
 
@@ -191,6 +193,40 @@ def add_knowledge(site_id: str, req: KnowledgeRequest, x_admin_token: str = Head
     }
     store.save_knowledge(site_id, [*store.load_knowledge(site_id), entry])
     return entry
+
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+@app.post("/api/sites/{site_id}/knowledge/files")
+async def upload_knowledge_file(
+    site_id: str, request: Request, x_filename: str = Header(default=""), x_admin_token: str = Header(default="")
+) -> dict:
+    """The raw file is the request body and its name is in X-Filename (no multipart dependency needed)."""
+    require_admin_set(x_admin_token)
+    if not store.load_site(site_id):
+        raise HTTPException(404, "Unknown site")
+    data = await request.body()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File too large (max. 10 MB)")
+    name = re.sub(r'[<>"]', "", Path(unquote(x_filename)).name)[:200] or "upload"
+    try:
+        text = documents.extract_text(name, data)
+    except documents.UnsupportedFile as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        log.exception("Could not read uploaded file %s", name)
+        raise HTTPException(422, "Could not read this file") from exc
+    entry = {
+        "id": uuid.uuid4().hex[:12],
+        "type": "file",
+        "name": name,
+        "text": text,
+        "size": len(data),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    store.save_knowledge(site_id, [*store.load_knowledge(site_id), entry])
+    return {**entry, "text": text[:300]}
 
 
 @app.delete("/api/sites/{site_id}/knowledge/{entry_id}")

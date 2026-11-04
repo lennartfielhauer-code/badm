@@ -64,7 +64,9 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 - **Kunden-Dashboard** `/dashboard/<site-id>` (Englisch, für die Kunden-Demo): Live-Kennzahlen, Gesprächsliste, Leads,
   Content Gaps, Knowledge Base. Braucht `ADMIN_TOKEN` (ohne gesetztes Token 403). Der Bot hängt `[[GAP]]` an, wenn die
   Website keine Antwort hat (Widget blendet es aus). Knowledge-Einträge (`knowledge.json`) stehen als `<business_info>`
-  im Prompt und haben Vorrang vor der Website. Chat-Log und Knowledge liegen auf Render nur auf der flüchtigen Platte.
+  im Prompt und haben Vorrang vor der Website. Dateien (PDF, DOCX, TXT, MD, CSV, max. 10 MB) werden per
+  `POST /api/sites/<id>/knowledge/files` (Rohdaten im Body, Name in `X-Filename`) zu Text (`documents.py`, max.
+  50.000 Zeichen pro Datei) und landen komplett im Prompt; bei vielen großen Dateien wäre Suche statt Volltext nötig. Chat-Log und Knowledge liegen auf Render nur auf der flüchtigen Platte.
 - Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.

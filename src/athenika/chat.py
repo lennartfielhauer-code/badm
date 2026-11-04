@@ -63,7 +63,9 @@ def _format_knowledge(site_id: str) -> str:
     entries = store.load_knowledge(site_id)
     if not entries:
         return ""
-    return "<business_info>\n" + "\n".join(f"- {e['text']}" for e in entries) + "\n</business_info>\n\n"
+    notes = [f"- {e['text']}" for e in entries if e.get("type") != "file"]
+    files = [f'<document name="{e["name"]}">\n{e["text"]}\n</document>' for e in entries if e.get("type") == "file"]
+    return "<business_info>\n" + "\n".join(notes + files) + "\n</business_info>\n\n"
 
 
 def answer_stream(site_id: str, history: list[dict]) -> Iterator[str]:

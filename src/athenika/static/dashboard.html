@@ -99,6 +99,14 @@
     .kform { display: grid; gap: 10px; }
     .kform .actions { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 13px; }
     .help { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+    .btn-secondary { padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 500; font-size: 13px; }
+    .btn-secondary:hover { border-color: var(--faint); }
+    .dropzone { border: 1px dashed var(--line); border-radius: 7px; padding: 14px; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+    .dropzone:hover, .dropzone.over { border-color: var(--faint); background: var(--bg); color: var(--text); }
+    .dropzone strong { color: var(--text); font-weight: 500; }
+    .file-name { font-weight: 500; }
+    .file-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .file-icon { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .02em; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; margin-right: 8px; vertical-align: 1px; }
 
     .login { max-width: 380px; margin: 12vh auto; }
     .login .panel-body { display: grid; gap: 10px; }
@@ -182,11 +190,15 @@
         <section class="panel">
           <div class="panel-head"><h2>Knowledge base</h2><span id="k-count"></span></div>
           <div class="panel-body">
-            <p class="help">Add information that isn't on your website, such as promotions, service areas or lead times. The assistant uses it immediately.</p>
+            <p class="help">Add information that isn't on your website, such as promotions, service areas, price lists or product sheets. The assistant uses it immediately.</p>
             <form class="kform" id="kform">
               <textarea id="ktext" maxlength="2000" placeholder="Free battery health check with every installation until Dec 31." required></textarea>
               <div class="actions"><button class="btn">Add entry</button><span id="kstatus"></span></div>
             </form>
+            <label class="dropzone" id="dropzone" style="display:block;margin-top:12px">
+              <input type="file" id="kfile" accept=".pdf,.docx,.txt,.md,.csv" multiple hidden>
+              <strong>Upload files</strong> or drop them here<br>PDF, Word, TXT, Markdown, CSV · up to 10 MB
+            </label>
           </div>
           <div id="klist"></div>
         </section>
@@ -228,6 +240,7 @@ const time = (ts) => {
   const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
   return s < 60 ? "Just now" : s < 3600 ? `${Math.round(s / 60)}m ago` : new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 };
+const formatSize = (b) => b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
@@ -275,7 +288,11 @@ function render({ site, stats, knowledge }) {
   $("gaps").innerHTML = stats.unanswered_questions.length ? stats.unanswered_questions.map((q) => `<div class="list-row"><span>${esc(q)}</span><button class="btn-link" data-q="${esc(q)}">Add answer</button></div>`).join("") : `<div class="empty">No gaps. Every question was covered.</div>`;
 
   $("k-count").textContent = knowledge.length ? plural(knowledge.length, "entry").replace("entrys", "entries") : "";
-  $("klist").innerHTML = knowledge.slice().reverse().map((k) => `<div class="list-row"><span style="white-space:pre-wrap">${esc(k.text)}</span><button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`).join("");
+  $("klist").innerHTML = knowledge.slice().reverse().map((k) => k.type === "file"
+    ? `<div class="list-row"><div><div class="file-name"><span class="file-icon">${esc(k.name.split(".").pop().toUpperCase())}</span>${esc(k.name)}</div>
+        <div class="file-meta">${formatSize(k.size)} · added ${new Date(k.created).toLocaleDateString([], { month: "short", day: "numeric" })}</div></div>
+        <button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`
+    : `<div class="list-row"><span style="white-space:pre-wrap">${esc(k.text)}</span><button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`).join("");
 }
 
 async function refresh() {
@@ -335,6 +352,34 @@ $("kform").onsubmit = async (e) => {
     $("kstatus").textContent = "Couldn't save. Try again.";
   }
 };
+
+async function upload(files) {
+  for (const file of files) {
+    $("kstatus").textContent = `Uploading ${file.name}…`;
+    try {
+      const resp = await fetch(`/api/sites/${siteId}/knowledge/files`, {
+        method: "POST",
+        headers: { "X-Admin-Token": token, "X-Filename": encodeURIComponent(file.name), "Content-Type": "application/octet-stream" },
+        body: file,
+      });
+      if (!resp.ok) {
+        const detail = (await resp.json().catch(() => ({}))).detail;
+        $("kstatus").textContent = `${file.name}: ${detail || "upload failed"}`;
+        continue;
+      }
+      $("kstatus").textContent = `${file.name} added`;
+    } catch {
+      $("kstatus").textContent = `${file.name}: upload failed`;
+    }
+  }
+  refresh();
+}
+
+$("kfile").onchange = (e) => { upload([...e.target.files]); e.target.value = ""; };
+const zone = $("dropzone");
+zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload([...e.dataTransfer.files]); });
 
 refresh();
 </script>
