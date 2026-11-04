@@ -1,0 +1,80 @@
+"""Chat log and the numbers behind the customer dashboard.
+
+Every answered question is appended to DATA_DIR/<site>/chats.jsonl. Like leads without Supabase, the log is lost
+when Render restarts the service; good enough for the prototype.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+from collections import Counter
+
+from . import leads, store
+from .chat import GAP_MARKER, LEAD_MARKER
+
+_lock = threading.Lock()
+GERMAN_RE = re.compile(r"\b(und|nicht|ich|wir|ist|der|die|das|kann|für)\b", re.IGNORECASE)
+
+
+def log_chat(site_id: str, question: str, answer: str, first_turn: bool, seconds: float, failed: bool) -> None:
+    entry = {
+        "ts": time.time(),
+        "question": question[:500],
+        "answer": answer.replace(LEAD_MARKER, "").replace(GAP_MARKER, "").strip()[:1000],
+        "first_turn": first_turn,
+        "lead_offered": LEAD_MARKER in answer,
+        "unanswered": GAP_MARKER in answer,
+        "lang": "de" if len(GERMAN_RE.findall(question)) >= 1 else "en",
+        "seconds": round(seconds, 1),
+        "failed": failed,
+    }
+    path = store.site_dir(site_id) / "chats.jsonl"
+    with _lock, path.open("a") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def _load(site_id: str) -> list[dict]:
+    path = store.site_dir(site_id) / "chats.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line]
+
+
+def dashboard(site_id: str) -> dict:
+    chats = _load(site_id)
+    ok = [c for c in chats if not c["failed"]]
+    site_leads = [lead for lead in leads.list_leads() if lead["site_id"] == site_id]
+    conversations = sum(c["first_turn"] for c in chats)
+    now = time.time()
+    # Questions per hour over the last 24 hours, oldest first.
+    hourly = [0] * 24
+    for c in chats:
+        age = int((now - c["ts"]) // 3600)
+        if age < 24:
+            hourly[23 - age] += 1
+    # Group spelling variants, but show the question the way a visitor first typed it.
+    key = lambda q: q.strip().rstrip("?!. ").lower()
+    phrasing = {}
+    for c in chats:
+        phrasing.setdefault(key(c["question"]), c["question"].strip())
+    top = Counter(key(c["question"]) for c in chats).most_common(6)
+    return {
+        "conversations": conversations,
+        "questions": len(chats),
+        "leads": len(site_leads),
+        "lead_rate": round(len(site_leads) / conversations, 3) if conversations else 0,
+        "unanswered": sum(c["unanswered"] for c in ok),
+        "avg_seconds": round(sum(c["seconds"] for c in ok) / len(ok), 1) if ok else 0,
+        "languages": dict(Counter(c["lang"] for c in chats)),
+        "hourly": hourly,
+        "top_questions": [{"question": phrasing[q], "count": n} for q, n in top],
+        "recent": list(reversed(chats[-25:])),
+        "unanswered_questions": [c["question"] for c in reversed(ok) if c["unanswered"]][:10],
+        "recent_leads": [
+            {"email": lead["email"], "created": lead["created"], "conversation": lead.get("conversation", [])}
+            for lead in site_leads[:10]
+        ],
+    }

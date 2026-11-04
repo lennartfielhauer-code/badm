@@ -67,10 +67,11 @@
     return link ? link.href : "";
   }
 
-  // The model ends a message with [[LEAD]] when a contact offer fits; never show the marker (or a half-streamed one).
+  // The model ends a message with [[LEAD]] when a contact offer fits and [[GAP]] when the site has no answer;
+  // never show the markers (or a half-streamed one).
   const LEAD = "[[LEAD]]";
   function stripLead(text) {
-    return text.split(LEAD).join("").replace(/\[(\[(L(E(A(D(\]\]?)?)?)?)?)?)?$/, "").trimEnd();
+    return text.replace(/\[\[(LEAD|GAP)\]\]/g, "").replace(/\[(\[[A-Z]{0,4}\]?)?$/, "").trimEnd();
   }
 
   function escapeHtml(s) {

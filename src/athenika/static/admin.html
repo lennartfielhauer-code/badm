@@ -77,7 +77,7 @@ document.getElementById("load-leads").onclick = async () => {
   if (!resp.ok) return (box.innerHTML = `<div class="card">Fehler beim Laden (${resp.status}).</div>`);
   const leads = await resp.json();
   if (!leads.length) return (box.innerHTML = `<div class="card">Noch keine Anfragen.</div>`);
-  const strip = (s) => String(s).split("[[LEAD]]").join("").trim();
+  const strip = (s) => String(s).replace(/\[\[(LEAD|GAP)\]\]/g, "").trim();
   box.innerHTML = `<div class="card">${leads.map((l) => `<div class="lead">
       <strong><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></strong>
       <div class="meta">${esc(l.site_name)} · ${new Date(l.created).toLocaleString("de-DE")}</div>

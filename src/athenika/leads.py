@@ -71,7 +71,7 @@ def notify(lead: dict) -> None:
     if not (key and to):
         return
     transcript = "\n\n".join(
-        f"{'Besucher' if m['role'] == 'user' else 'Assistent'}: {m['content'].replace('[[LEAD]]', '').strip()}"
+        f"{'Besucher' if m['role'] == 'user' else 'Assistent'}: {m['content'].replace('[[LEAD]]', '').replace('[[GAP]]', '').strip()}"
         for m in lead["conversation"]
     )
     text = (

@@ -6,6 +6,9 @@ import logging
 import os
 import re
 import secrets
+import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import anthropic
@@ -16,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import leads, ratelimit, store
+from . import analytics, leads, ratelimit, store
 from .chat import PROVIDER_LABEL, RESET, answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
@@ -53,6 +56,10 @@ class LeadRequest(BaseModel):
     messages: list[Message] = Field(default=[], max_length=20)
 
 
+class KnowledgeRequest(BaseModel):
+    text: str = Field(min_length=3, max_length=2000)
+
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -65,6 +72,13 @@ def client_ip(request: Request) -> str:
 def require_admin(token: str) -> None:
     if ADMIN_TOKEN and not secrets.compare_digest(token, ADMIN_TOKEN):
         raise HTTPException(401, "Invalid admin token")
+
+
+def require_admin_set(token: str) -> None:
+    """For data about visitors and for changing what the bot says: never open, even without a password configured."""
+    if not ADMIN_TOKEN:
+        raise HTTPException(403, "Set ADMIN_TOKEN to use the dashboard")
+    require_admin(token)
 
 
 def enforce(*buckets: tuple[str, str]) -> None:
@@ -104,16 +118,27 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
     unavailable = RESET + "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
 
     def generate():
+        started, parts, failed = time.time(), [], False
         # Errors may happen mid-answer; RESET makes the widget replace the partial text with the notice.
         try:
-            yield from answer_stream(site_id, [m.model_dump() for m in req.messages])
+            for part in answer_stream(site_id, [m.model_dump() for m in req.messages]):
+                parts.append(part)
+                yield part
         except anthropic.APIError as exc:
             log.error("Claude API error: %s", exc)
+            failed = True
             yield unavailable
         except Exception:
             # E.g. provider overloaded or missing API key; never break the stream with a traceback.
             log.exception("Chat failed")
+            failed = True
             yield unavailable
+        answer = "".join(parts).rsplit(RESET, 1)[-1]
+        first_turn = not any(m.role == "assistant" for m in req.messages)
+        try:
+            analytics.log_chat(site_id, req.messages[-1].content, answer, first_turn, time.time() - started, failed)
+        except OSError:
+            log.exception("Could not log chat")
 
     return StreamingResponse(generate(), media_type="text/plain; charset=utf-8")
 
@@ -136,11 +161,50 @@ def create_lead(site_id: str, req: LeadRequest, request: Request, background: Ba
 
 @app.get("/api/leads")
 def get_leads(x_admin_token: str = Header(default="")) -> list[dict]:
-    if not ADMIN_TOKEN:
-        # Without a password anybody could read visitors' e-mail addresses.
-        raise HTTPException(403, "Set ADMIN_TOKEN to view leads")
-    require_admin(x_admin_token)
+    # Without a password anybody could read visitors' e-mail addresses.
+    require_admin_set(x_admin_token)
     return leads.list_leads()
+
+
+@app.get("/api/dashboard/{site_id}")
+def get_dashboard(site_id: str, x_admin_token: str = Header(default="")) -> dict:
+    require_admin_set(x_admin_token)
+    site = store.load_site(site_id)
+    if not site:
+        raise HTTPException(404, "Unknown site")
+    return {
+        "site": {"name": site["theme"].get("name"), "url": site["url"], "theme": site["theme"], "pages": site.get("pages")},
+        "stats": analytics.dashboard(site_id),
+        "knowledge": store.load_knowledge(site_id),
+    }
+
+
+@app.post("/api/sites/{site_id}/knowledge")
+def add_knowledge(site_id: str, req: KnowledgeRequest, x_admin_token: str = Header(default="")) -> dict:
+    require_admin_set(x_admin_token)
+    if not store.load_site(site_id):
+        raise HTTPException(404, "Unknown site")
+    entry = {
+        "id": uuid.uuid4().hex[:12],
+        "text": req.text.strip(),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    store.save_knowledge(site_id, [*store.load_knowledge(site_id), entry])
+    return entry
+
+
+@app.delete("/api/sites/{site_id}/knowledge/{entry_id}")
+def delete_knowledge(site_id: str, entry_id: str, x_admin_token: str = Header(default="")) -> dict:
+    require_admin_set(x_admin_token)
+    store.save_knowledge(site_id, [e for e in store.load_knowledge(site_id) if e["id"] != entry_id])
+    return {"ok": True}
+
+
+@app.get("/dashboard/{site_id}", response_class=HTMLResponse)
+def dashboard_page(site_id: str) -> FileResponse:
+    if not store.load_site(site_id):
+        raise HTTPException(404, "Unknown site")
+    return FileResponse(STATIC / "dashboard.html")
 
 
 @app.get("/health")

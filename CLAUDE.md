@@ -18,6 +18,7 @@ eintippen), Ergebnisse ehrlich berichten. Lennart ist Hauptansprechpartner; Max 
 | `src/athenika/chat.py` | Prompt + LLM-Aufruf (Gemini oder Claude), Streaming |
 | `src/athenika/server.py` | FastAPI: Admin-Seite `/`, API, `/widget.js`, `/preview/<id>`, `/health` |
 | `src/athenika/leads.py` | Kontaktanfragen aus dem Chat: Supabase oder `DATA_DIR/leads.jsonl`, Mail via Resend |
+| `src/athenika/analytics.py` | Chat-Log `DATA_DIR/<site>/chats.jsonl` + Kennzahlen fürs Kunden-Dashboard |
 | `src/athenika/ratelimit.py` | In-Memory-Limits pro IP und pro Site |
 | `src/athenika/static/widget.js` | Einbettbares Widget (Shadow DOM) |
 
@@ -60,6 +61,10 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   `ADMIN_TOKEN`). Ohne `SUPABASE_URL`/`SUPABASE_SERVICE_KEY` landen Anfragen in einer Datei, die auf Render bei jedem
   Neustart/Einschlafen verloren geht. Tabelle anlegen: `deploy/supabase.sql`. Benachrichtigung per Mail nur mit
   `RESEND_API_KEY` + `LEAD_NOTIFY_EMAIL` (Test-Absender von Resend schickt nur an die eigene Account-Adresse).
+- **Kunden-Dashboard** `/dashboard/<site-id>` (Englisch, für die Kunden-Demo): Live-Kennzahlen, Gesprächsliste, Leads,
+  Content Gaps, Knowledge Base. Braucht `ADMIN_TOKEN` (ohne gesetztes Token 403). Der Bot hängt `[[GAP]]` an, wenn die
+  Website keine Antwort hat (Widget blendet es aus). Knowledge-Einträge (`knowledge.json`) stehen als `<business_info>`
+  im Prompt und haben Vorrang vor der Website. Chat-Log und Knowledge liegen auf Render nur auf der flüchtigen Platte.
 - Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.
@@ -73,7 +78,7 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   `GEMINI_API_KEY`, `ADMIN_TOKEN`.
 - Render-Festplatte wird bei Neustart gelöscht → nur Site-Daten, die im Repo liegen, bleiben. `data/` ist
   in `.gitignore`; dauerhafte Sites per `git add -f data/<site-id>/{site,pages,chunks}.json`
-  (ohne `embeddings.npy`). Aktuell: nur die Imkerei.
+  (ohne `embeddings.npy`). Aktuell: Imkerei und Sunrun (`sunrun-com`, Demo für die US-Präsentation).
 - Schläft nach 15 Min. ohne Besucher. `.github/workflows/keep-render-awake.yml` pingt werktags tagsüber
   (GitHub-Freiminuten für private Repos sind begrenzt). Push von Workflow-Dateien braucht Token-Scope `workflow`.
 - `Dockerfile` existiert für andere Hoster (nicht für Render genutzt). Hugging Face Spaces scheidet aus

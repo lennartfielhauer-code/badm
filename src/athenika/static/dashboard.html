@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Athenika Dashboard</title>
+  <link rel="icon" href="/athenika-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0B0B0C; --text: #1D1D1F; --muted: #6E6C67; --faint: #9A9891;
+      --line: #E6E4DE; --line-soft: #EFEDE8; --bg: #F7F6F3; --surface: #FFFFFF; --sand: #E8D9B5;
+      --green: #2F7D4F; --amber: #B26B00;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 "Inter Tight", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    .num, td.n { font-variant-numeric: tabular-nums; }
+
+    /* Top bar */
+    .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar .inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 14px; }
+    .topbar img { height: 15px; display: block; }
+    .sep { color: var(--line); font-size: 18px; font-weight: 300; }
+    .workspace { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .workspace i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+    .spacer { flex: 1; }
+    .status { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .status.off::before { background: var(--faint); }
+    .toplink { color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; }
+    .toplink:hover { color: var(--text); border-color: var(--faint); }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 64px; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+    .range { font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: var(--surface); border-radius: 7px; padding: 5px 10px; }
+
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); }
+    .panel-head h2 { font-size: 14px; font-weight: 600; margin: 0; }
+    .panel-head span { color: var(--muted); font-size: 13px; }
+    .panel-body { padding: 16px 18px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .kpi { padding: 16px 18px; border-left: 1px solid var(--line-soft); }
+    .kpi:first-child { border-left: 0; }
+    .kpi .label { color: var(--muted); font-size: 13px; }
+    .kpi .num { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 2px; }
+    .kpi .hint { color: var(--faint); font-size: 12px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(3) { border-left: 0; } .kpi:nth-child(n+3) { border-top: 1px solid var(--line-soft); } }
+
+    .chart { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--line); }
+    .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+    .bar span { display: block; width: 100%; background: var(--ink); border-radius: 3px 3px 0 0; }
+    .bar:hover span { background: #44434A; }
+    .bar.empty span { height: 0 !important; }
+    .axis { display: flex; justify-content: space-between; color: var(--faint); font-size: 12px; margin-top: 6px; }
+    .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 5px; white-space: nowrap; transform: translate(-50%, calc(-100% - 6px)); }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+    .stack { display: grid; gap: 16px; align-content: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+    td { padding: 11px 18px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    td.time, td.n { color: var(--muted); white-space: nowrap; font-size: 13px; }
+    td .q { font-weight: 500; }
+    td .a { color: var(--muted); font-size: 13px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    tr.new td { animation: flash 2.4s ease-out; }
+    @keyframes flash { from { background: #FBF6EA; } to { background: transparent; } }
+    .outcome { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--muted); }
+    .outcome::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+    .outcome.lead { color: var(--green); } .outcome.lead::before { background: var(--green); }
+    .outcome.gap { color: var(--amber); } .outcome.gap::before { background: var(--amber); }
+
+    .list-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line-soft); }
+    .list-row:last-child { border-bottom: 0; }
+    .list-row .count { color: var(--muted); font-size: 13px; }
+    .list-row a { color: var(--text); font-weight: 500; text-decoration: none; }
+    .list-row a:hover { text-decoration: underline; }
+    .list-row .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .empty { color: var(--faint); font-size: 13px; padding: 16px 18px; }
+
+    button { font: inherit; cursor: pointer; border-radius: 7px; }
+    .btn { padding: 8px 14px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 500; font-size: 13px; }
+    .btn:hover { background: #2B2B2E; }
+    .btn-link { border: 0; background: none; padding: 0; color: var(--text); font-size: 13px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; white-space: nowrap; }
+    .btn-link:hover { text-decoration-color: var(--text); }
+    .btn-link.muted { color: var(--muted); font-weight: 400; }
+
+    textarea, input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; font: inherit; background: var(--surface); color: var(--text); }
+    textarea { min-height: 76px; resize: vertical; }
+    textarea:focus, input:focus { outline: none; border-color: var(--faint); box-shadow: 0 0 0 3px var(--line-soft); }
+    .kform { display: grid; gap: 10px; }
+    .kform .actions { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 13px; }
+    .help { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+    .login { max-width: 380px; margin: 12vh auto; }
+    .login .panel-body { display: grid; gap: 10px; }
+    .error { color: #B3261E; font-size: 13px; min-height: 1em; }
+    footer { margin-top: 32px; color: var(--faint); font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <div class="inner">
+    <img src="/athenika-logo.svg" alt="Athenika">
+    <span class="sep">/</span>
+    <span class="workspace" id="workspace" hidden><i id="swatch"></i><span id="cname"></span></span>
+    <span class="spacer"></span>
+    <span class="status off" id="live">Connecting</span>
+    <a class="toplink" id="curl" target="_blank" rel="noopener" hidden>View site ↗</a>
+  </div>
+</div>
+
+<main>
+  <section class="panel login" id="login" hidden>
+    <div class="panel-head"><h2>Sign in</h2></div>
+    <form class="panel-body" id="login-form">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Dashboard password" required>
+      <button class="btn">Continue</button>
+      <div class="error" id="login-error"></div>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <div class="page-head">
+      <h1>Overview</h1>
+      <span class="range">Last 24 hours</span>
+    </div>
+
+    <section class="panel kpis">
+      <div class="kpi"><div class="label">Conversations</div><div class="num" id="k-conv">0</div><div class="hint" id="k-q">0 questions</div></div>
+      <div class="kpi"><div class="label">Leads</div><div class="num" id="k-leads">0</div><div class="hint" id="k-rate">0% conversion</div></div>
+      <div class="kpi"><div class="label">Median response</div><div class="num" id="k-time">–</div><div class="hint">seconds</div></div>
+      <div class="kpi"><div class="label">Content gaps</div><div class="num" id="k-gaps">0</div><div class="hint">questions without an answer</div></div>
+    </section>
+
+    <section class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Questions</h2><span>per hour</span></div>
+      <div class="panel-body">
+        <div class="chart" id="chart" role="img" aria-label="Questions per hour, last 24 hours"></div>
+        <div class="axis"><span>24h ago</span><span>12h ago</span><span>Now</span></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head"><h2>Recent conversations</h2><span id="feed-count"></span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Question</th><th>Outcome</th><th>Lang</th><th>Latency</th></tr></thead>
+              <tbody id="feed"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="feed-empty" hidden>No conversations yet.</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Content gaps</h2><span>Questions your website doesn't answer</span></div>
+          <div id="gaps"></div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head"><h2>Leads</h2><span id="lead-count"></span></div>
+          <div id="leads"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Top questions</h2></div>
+          <div id="top"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Knowledge base</h2><span id="k-count"></span></div>
+          <div class="panel-body">
+            <p class="help">Add information that isn't on your website, such as promotions, service areas or lead times. The assistant uses it immediately.</p>
+            <form class="kform" id="kform">
+              <textarea id="ktext" maxlength="2000" placeholder="Free battery health check with every installation until Dec 31." required></textarea>
+              <div class="actions"><button class="btn">Add entry</button><span id="kstatus"></span></div>
+            </form>
+          </div>
+          <div id="klist"></div>
+        </section>
+      </div>
+    </div>
+    <footer>Athenika</footer>
+  </div>
+</main>
+<script>
+const siteId = location.pathname.split("/").filter(Boolean)[1];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const storageKey = "athenika-dashboard-token";
+let token = "";
+try { token = localStorage.getItem(storageKey) || ""; } catch {}
+let seen = null, lastOk = 0, timer;
+
+async function api(path, options = {}) {
+  const resp = await fetch(path, { ...options, headers: { "Content-Type": "application/json", "X-Admin-Token": token, ...(options.headers || {}) } });
+  if (resp.status === 401 || resp.status === 403) { showLogin(resp.status === 403 ? "No dashboard password is configured on the server." : token ? "Incorrect password." : ""); throw new Error("auth"); }
+  if (!resp.ok) throw new Error(resp.status);
+  return resp.json();
+}
+
+function showLogin(message) {
+  clearTimeout(timer);
+  $("app").hidden = true; $("login").hidden = false; $("login-error").textContent = message;
+  $("live").className = "status off"; $("live").textContent = "Signed out";
+}
+
+$("login-form").onsubmit = (e) => {
+  e.preventDefault();
+  token = $("pw").value;
+  try { localStorage.setItem(storageKey, token); } catch {}
+  refresh();
+};
+
+const time = (ts) => {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+  return s < 60 ? "Just now" : s < 3600 ? `${Math.round(s / 60)}m ago` : new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+
+function render({ site, stats, knowledge }) {
+  $("login").hidden = true; $("app").hidden = false; $("workspace").hidden = false; $("curl").hidden = false;
+  $("swatch").style.background = site.theme.primary; $("cname").textContent = site.name;
+  $("curl").href = site.url;
+  document.title = `${site.name} · Athenika`;
+
+  const ok = stats.recent.filter((c) => !c.failed);
+  $("k-conv").textContent = stats.conversations;
+  $("k-q").textContent = plural(stats.questions, "question");
+  $("k-leads").textContent = stats.leads;
+  $("k-rate").textContent = `${Math.round(stats.lead_rate * 100)}% conversion`;
+  $("k-time").textContent = ok.length ? median(ok.map((c) => c.seconds)).toFixed(1) : "–";
+  $("k-gaps").textContent = stats.unanswered;
+
+  const max = Math.max(1, ...stats.hourly);
+  $("chart").innerHTML = stats.hourly.map((n, i) => {
+    const hoursAgo = 23 - i;
+    const label = `${plural(n, "question")} · ${hoursAgo === 0 ? "this hour" : hoursAgo + "h ago"}`;
+    return `<div class="bar${n ? "" : " empty"}" data-tip="${label}" aria-label="${label}"><span style="height:${(n / max) * 100}%"></span></div>`;
+  }).join("");
+
+  const outcome = (c) => c.failed ? `<span class="outcome gap">Error</span>`
+    : c.lead_offered ? `<span class="outcome lead">Lead offer</span>`
+    : c.unanswered ? `<span class="outcome gap">Gap</span>` : `<span class="outcome">Answered</span>`;
+  $("feed").innerHTML = stats.recent.map((c) => `<tr class="${seen && !seen.has(c.ts) ? "new" : ""}">
+      <td class="time">${time(c.ts)}</td>
+      <td><div class="q">${esc(c.question)}</div><div class="a">${esc(c.answer)}</div></td>
+      <td>${outcome(c)}</td><td class="n">${c.lang.toUpperCase()}</td><td class="n">${c.seconds.toFixed(1)}s</td></tr>`).join("");
+  $("feed-empty").hidden = stats.recent.length > 0;
+  $("feed-count").textContent = stats.recent.length ? `Latest ${stats.recent.length}` : "";
+  seen = new Set(stats.recent.map((c) => c.ts));
+
+  $("lead-count").textContent = stats.leads ? plural(stats.leads, "lead") : "";
+  $("leads").innerHTML = stats.recent_leads.length ? stats.recent_leads.map((l) => {
+    const first = (l.conversation.find((m) => m.role === "user") || {}).content || "";
+    return `<div class="list-row"><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${first ? `<div class="sub">${esc(first)}</div>` : ""}</div>
+      <span class="count">${new Date(l.created).toLocaleDateString([], { month: "short", day: "numeric" })}</span></div>`;
+  }).join("") : `<div class="empty">No leads yet.</div>`;
+
+  $("top").innerHTML = stats.top_questions.length ? stats.top_questions.map((t) => `<div class="list-row"><span>${esc(t.question)}</span><span class="count num">${t.count}</span></div>`).join("") : `<div class="empty">No questions yet.</div>`;
+
+  $("gaps").innerHTML = stats.unanswered_questions.length ? stats.unanswered_questions.map((q) => `<div class="list-row"><span>${esc(q)}</span><button class="btn-link" data-q="${esc(q)}">Add answer</button></div>`).join("") : `<div class="empty">No gaps. Every question was covered.</div>`;
+
+  $("k-count").textContent = knowledge.length ? plural(knowledge.length, "entry").replace("entrys", "entries") : "";
+  $("klist").innerHTML = knowledge.slice().reverse().map((k) => `<div class="list-row"><span style="white-space:pre-wrap">${esc(k.text)}</span><button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`).join("");
+}
+
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    render(await api(`/api/dashboard/${siteId}`));
+    lastOk = Date.now();
+    timer = setTimeout(refresh, 4000);
+  } catch (err) {
+    if (err.message !== "auth") timer = setTimeout(refresh, 8000);
+  }
+}
+
+setInterval(() => {
+  if (!lastOk || !$("login").hidden) return;
+  const stale = Date.now() - lastOk > 15000;
+  $("live").className = stale ? "status off" : "status";
+  $("live").textContent = stale ? "Reconnecting" : "Live";
+}, 1000);
+
+// Hover tooltip for the hourly bars.
+const tip = document.createElement("div");
+tip.className = "tip"; tip.hidden = true;
+$("chart").addEventListener("mousemove", (e) => {
+  const bar = e.target.closest(".bar");
+  if (!bar) return (tip.hidden = true);
+  if (!tip.isConnected) $("chart").appendChild(tip);
+  const box = $("chart").getBoundingClientRect(), b = bar.getBoundingClientRect();
+  tip.textContent = bar.dataset.tip; tip.hidden = false;
+  tip.style.left = `${b.left - box.left + b.width / 2}px`;
+  tip.style.top = `${box.height - Math.max(2, bar.firstElementChild.offsetHeight)}px`;
+});
+$("chart").addEventListener("mouseleave", () => (tip.hidden = true));
+
+document.addEventListener("click", async (e) => {
+  const add = e.target.closest("[data-q]"), del = e.target.closest("[data-del]");
+  if (add) {
+    $("ktext").value = `Q: ${add.dataset.q}\nA: `;
+    $("ktext").focus();
+    $("ktext").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  if (del) {
+    await api(`/api/sites/${siteId}/knowledge/${del.dataset.del}`, { method: "DELETE" });
+    refresh();
+  }
+});
+
+$("kform").onsubmit = async (e) => {
+  e.preventDefault();
+  $("kstatus").textContent = "Saving…";
+  try {
+    await api(`/api/sites/${siteId}/knowledge`, { method: "POST", body: JSON.stringify({ text: $("ktext").value }) });
+    $("ktext").value = "";
+    $("kstatus").textContent = "Saved";
+    refresh();
+  } catch {
+    $("kstatus").textContent = "Couldn't save. Try again.";
+  }
+};
+
+refresh();
+</script>
+</body>
+</html>

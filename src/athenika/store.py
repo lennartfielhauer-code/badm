@@ -118,3 +118,13 @@ def search(site_id: str, query: str, k: int = 8) -> list[dict]:
             fused[int(i)] = fused.get(int(i), 0.0) + 1 / (60 + rank)
     best = sorted(fused, key=fused.get, reverse=True)[:k]
     return [chunks[i] for i in best]
+
+
+def load_knowledge(site_id: str) -> list[dict]:
+    """Extra facts the business added in the dashboard, beyond what its website says."""
+    path = site_dir(site_id) / "knowledge.json"
+    return json.loads(path.read_text()) if path.exists() else []
+
+
+def save_knowledge(site_id: str, entries: list[dict]) -> None:
+    (site_dir(site_id) / "knowledge.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2))
