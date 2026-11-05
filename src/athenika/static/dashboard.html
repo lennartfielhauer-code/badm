@@ -244,6 +244,12 @@ const formatSize = (b) => b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
+// The dashboard refreshes every few seconds; only touch sections that changed, otherwise a click that lands
+// during a refresh hits a replaced button and is lost.
+function setHTML(el, html) {
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+
 function render({ site, stats, knowledge }) {
   $("login").hidden = true; $("app").hidden = false; $("workspace").hidden = false; $("curl").hidden = false;
   $("swatch").style.background = site.theme.primary; $("cname").textContent = site.name;
@@ -259,40 +265,40 @@ function render({ site, stats, knowledge }) {
   $("k-gaps").textContent = stats.unanswered;
 
   const max = Math.max(1, ...stats.hourly);
-  $("chart").innerHTML = stats.hourly.map((n, i) => {
+  setHTML($("chart"), stats.hourly.map((n, i) => {
     const hoursAgo = 23 - i;
     const label = `${plural(n, "question")} · ${hoursAgo === 0 ? "this hour" : hoursAgo + "h ago"}`;
     return `<div class="bar${n ? "" : " empty"}" data-tip="${label}" aria-label="${label}"><span style="height:${(n / max) * 100}%"></span></div>`;
-  }).join("");
+  }).join(""));
 
   const outcome = (c) => c.failed ? `<span class="outcome gap">Error</span>`
     : c.lead_offered ? `<span class="outcome lead">Lead offer</span>`
     : c.unanswered ? `<span class="outcome gap">Gap</span>` : `<span class="outcome">Answered</span>`;
-  $("feed").innerHTML = stats.recent.map((c) => `<tr class="${seen && !seen.has(c.ts) ? "new" : ""}">
+  setHTML($("feed"), stats.recent.map((c) => `<tr class="${seen && !seen.has(c.ts) ? "new" : ""}">
       <td class="time">${time(c.ts)}</td>
       <td><div class="q">${esc(c.question)}</div><div class="a">${esc(c.answer)}</div></td>
-      <td>${outcome(c)}</td><td class="n">${c.lang.toUpperCase()}</td><td class="n">${c.seconds.toFixed(1)}s</td></tr>`).join("");
+      <td>${outcome(c)}</td><td class="n">${c.lang.toUpperCase()}</td><td class="n">${c.seconds.toFixed(1)}s</td></tr>`).join(""));
   $("feed-empty").hidden = stats.recent.length > 0;
   $("feed-count").textContent = stats.recent.length ? `Latest ${stats.recent.length}` : "";
   seen = new Set(stats.recent.map((c) => c.ts));
 
   $("lead-count").textContent = stats.leads ? plural(stats.leads, "lead") : "";
-  $("leads").innerHTML = stats.recent_leads.length ? stats.recent_leads.map((l) => {
+  setHTML($("leads"), stats.recent_leads.length ? stats.recent_leads.map((l) => {
     const first = (l.conversation.find((m) => m.role === "user") || {}).content || "";
     return `<div class="list-row"><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${first ? `<div class="sub">${esc(first)}</div>` : ""}</div>
       <span class="count">${new Date(l.created).toLocaleDateString([], { month: "short", day: "numeric" })}</span></div>`;
-  }).join("") : `<div class="empty">No leads yet.</div>`;
+  }).join("") : `<div class="empty">No leads yet.</div>`);
 
-  $("top").innerHTML = stats.top_questions.length ? stats.top_questions.map((t) => `<div class="list-row"><span>${esc(t.question)}</span><span class="count num">${t.count}</span></div>`).join("") : `<div class="empty">No questions yet.</div>`;
+  setHTML($("top"), stats.top_questions.length ? stats.top_questions.map((t) => `<div class="list-row"><span>${esc(t.question)}</span><span class="count num">${t.count}</span></div>`).join("") : `<div class="empty">No questions yet.</div>`);
 
-  $("gaps").innerHTML = stats.unanswered_questions.length ? stats.unanswered_questions.map((q) => `<div class="list-row"><span>${esc(q)}</span><button class="btn-link" data-q="${esc(q)}">Add answer</button></div>`).join("") : `<div class="empty">No gaps. Every question was covered.</div>`;
+  setHTML($("gaps"), stats.unanswered_questions.length ? stats.unanswered_questions.map((q) => `<div class="list-row"><span>${esc(q)}</span><button class="btn-link" data-q="${esc(q)}">Add answer</button></div>`).join("") : `<div class="empty">No gaps. Every question was covered.</div>`);
 
   $("k-count").textContent = knowledge.length ? plural(knowledge.length, "entry").replace("entrys", "entries") : "";
-  $("klist").innerHTML = knowledge.slice().reverse().map((k) => k.type === "file"
+  setHTML($("klist"), knowledge.slice().reverse().map((k) => k.type === "file"
     ? `<div class="list-row"><div><div class="file-name"><span class="file-icon">${esc(k.name.split(".").pop().toUpperCase())}</span>${esc(k.name)}</div>
         <div class="file-meta">${formatSize(k.size)} · added ${new Date(k.created).toLocaleDateString([], { month: "short", day: "numeric" })}</div></div>
         <button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`
-    : `<div class="list-row"><span style="white-space:pre-wrap">${esc(k.text)}</span><button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`).join("");
+    : `<div class="list-row"><span style="white-space:pre-wrap">${esc(k.text)}</span><button class="btn-link muted" data-del="${esc(k.id)}">Remove</button></div>`).join(""));
 }
 
 async function refresh() {
