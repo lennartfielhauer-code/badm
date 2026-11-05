@@ -72,7 +72,8 @@ def dashboard(site_id: str) -> dict:
         "hourly": hourly,
         "top_questions": [{"question": phrasing[q], "count": n} for q, n in top],
         "recent": list(reversed(chats[-25:])),
-        "unanswered_questions": [c["question"] for c in reversed(ok) if c["unanswered"]][:10],
+        # Asked twice is still one gap.
+        "unanswered_questions": list(dict.fromkeys(c["question"].strip() for c in reversed(ok) if c["unanswered"]))[:10],
         "recent_leads": [
             {"email": lead["email"], "created": lead["created"], "conversation": lead.get("conversation", [])}
             for lead in site_leads[:10]
