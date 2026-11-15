@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Athenika · The website assistant for solar and energy installers</title>
+  <meta name="description" content="Athenika answers homeowner questions on your website 24/7, from your own content, and turns buying interest into leads. Free pilot for energy installers.">
+  <meta property="og:title" content="Athenika · The website assistant for energy installers">
+  <meta property="og:description" content="Answer every homeowner question. Capture every lead. Free pilot for solar, battery and heat pump installers.">
+  <link rel="icon" href="athenika-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0B0B0C; --text: #1D1D1F; --muted: #6E6C67; --faint: #9A9891;
+      --line: #E6E4DE; --line-soft: #EFEDE8; --bg: #F7F6F3; --surface: #FFFFFF; --sand: #E8D9B5; --sand-soft: #F4ECD9;
+      --green: #2F7D4F;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font: 16px/1.55 "Inter Tight", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
+    h1 { font-family: Unbounded, "Inter Tight", system-ui, sans-serif; font-weight: 500; font-size: clamp(34px, 5vw, 54px); line-height: 1.08; }
+    h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 600; line-height: 1.15; }
+    h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+    .eyebrow { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 14px; }
+    .lead { font-size: 19px; color: var(--muted); max-width: 560px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; border: 1px solid var(--ink); background: var(--ink); color: #fff; }
+    .btn:hover { background: #2B2B2E; }
+    .btn.secondary { background: transparent; color: var(--text); border-color: var(--line); }
+    .btn.secondary:hover { border-color: var(--faint); background: var(--surface); }
+
+    /* Nav */
+    nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: rgba(247, 246, 243, 0.9); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+    nav.scrolled { border-bottom-color: var(--line); }
+    nav .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
+    nav img { height: 16px; display: block; }
+    nav .links { display: flex; gap: 24px; font-size: 14px; color: var(--muted); }
+    nav .links a { text-decoration: none; }
+    nav .links a:hover { color: var(--text); }
+    nav .spacer { flex: 1; }
+    nav .btn { padding: 8px 14px; font-size: 14px; }
+    @media (max-width: 760px) { nav .links { display: none; } }
+
+    /* Hero */
+    .hero { padding: 72px 0 40px; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; }
+    .hero .lead { margin: 22px 0 30px; }
+    .hero .ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero .note { margin-top: 16px; font-size: 13px; color: var(--faint); }
+    @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; gap: 44px; } .hero { padding-top: 44px; } }
+
+    /* Product mock */
+    .browser { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(11,11,12,.04), 0 24px 48px -24px rgba(11,11,12,.18); }
+    .browser-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); background: #FBFAF8; }
+    .browser-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+    .browser-bar span { margin-left: 10px; flex: 1; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 6px; font-size: 12px; color: var(--faint); padding: 3px 10px; }
+    .site { position: relative; height: 430px; background: #F2F6F4; overflow: hidden; }
+    .site-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; font-size: 12px; color: #355247; }
+    .site-head b { font-size: 14px; color: #1E3A2F; letter-spacing: -0.01em; }
+    .site-hero { padding: 24px 20px; max-width: calc(100% - 330px); min-width: 150px; }
+    .site-hero .t { font-size: 20px; font-weight: 600; line-height: 1.15; color: #1E3A2F; letter-spacing: -0.02em; }
+    .site-hero .s { height: 8px; border-radius: 4px; background: #D5E2DC; margin-top: 12px; }
+    .site-hero .s.short { width: 70%; }
+    .site-hero .b { display: inline-block; margin-top: 18px; background: #1E5B45; color: #fff; font-size: 11px; padding: 7px 12px; border-radius: 6px; }
+    .chat { position: absolute; right: 14px; bottom: 14px; width: min(300px, calc(100% - 28px)); background: #fff; border-radius: 12px; box-shadow: 0 12px 32px -8px rgba(11,11,12,.25), 0 0 0 1px rgba(11,11,12,.05); overflow: hidden; font-size: 13px; }
+    .chat-head { background: #1E5B45; color: #fff; padding: 10px 12px; font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; }
+    .chat-head small { font-weight: 400; opacity: .75; }
+    .chat-body { height: 244px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; justify-content: flex-end; }
+    .m { max-width: 86%; padding: 8px 10px; border-radius: 10px; line-height: 1.4; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
+    .m.show { opacity: 1; transform: none; }
+    .m.user { align-self: flex-end; background: #1E5B45; color: #fff; border-bottom-right-radius: 3px; }
+    .m.bot { align-self: flex-start; background: #F1F3F2; color: #1D1D1F; border-bottom-left-radius: 3px; }
+    .m.form { align-self: stretch; max-width: none; background: #fff; border: 1px solid var(--line); }
+    .m.form .field { margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: var(--muted); min-height: 30px; }
+    .m.form .ok { margin-top: 6px; color: var(--green); font-weight: 500; }
+    .typing { display: inline-flex; gap: 3px; }
+    .typing i { width: 5px; height: 5px; border-radius: 50%; background: #9AA39F; animation: blink 1.2s infinite; }
+    .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+    .chat-input { border-top: 1px solid var(--line-soft); padding: 9px 12px; color: var(--faint); font-size: 12px; }
+    .toast { position: absolute; right: 14px; top: 10px; box-shadow: 0 8px 24px -8px rgba(11,11,12,.35); background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 12px; width: 220px; opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .35s; }
+    .toast.show { opacity: 1; transform: none; }
+    .toast b { display: block; font-size: 13px; margin-bottom: 2px; }
+    .toast span { color: #BDBAB2; }
+    @media (max-width: 520px) { .site-hero { display: none; } }
+    .mock-caption { font-size: 13px; color: var(--faint); margin-top: 12px; text-align: center; }
+
+    /* Sections */
+    section { padding: 88px 0; }
+    .section-head { max-width: 640px; margin-bottom: 44px; }
+    .section-head p { color: var(--muted); font-size: 17px; margin: 14px 0 0; }
+    .border-top { border-top: 1px solid var(--line); }
+
+    .problems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .problems > div { background: var(--surface); padding: 26px; }
+    .problems p { color: var(--muted); margin: 8px 0 0; font-size: 15px; }
+    @media (max-width: 820px) { .problems { grid-template-columns: minmax(0, 1fr); } }
+
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; counter-reset: step; }
+    .step { border-top: 1px solid var(--ink); padding-top: 18px; }
+    .step::before { counter-increment: step; content: "0" counter(step); display: block; font-size: 13px; color: var(--muted); margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+    .step p { color: var(--muted); margin: 8px 0 0; font-size: 15px; }
+    .step code { font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: block; margin-top: 14px; color: var(--text); overflow-x: auto; white-space: nowrap; }
+    @media (max-width: 820px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+
+    .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .feature { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 26px; }
+    .feature p { color: var(--muted); margin: 8px 0 0; font-size: 15px; }
+    .feature .tag { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; margin-bottom: 16px; }
+    @media (max-width: 820px) { .features { grid-template-columns: minmax(0, 1fr); } }
+
+    /* Dashboard preview */
+    .dash { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .dash-kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line-soft); }
+    .dash-kpis div { padding: 18px 20px; border-left: 1px solid var(--line-soft); }
+    .dash-kpis div:first-child { border-left: 0; }
+    .dash-kpis small { color: var(--muted); font-size: 13px; display: block; }
+    .dash-kpis strong { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .dash-rows { overflow-x: auto; }
+    .dash-row { display: grid; grid-template-columns: 90px minmax(220px, 1fr) 130px; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); font-size: 14px; min-width: 520px; }
+    .dash-row:last-child { border-bottom: 0; }
+    .dash-row .t { color: var(--muted); }
+    .dot { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+    .dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+    .dot.lead { color: var(--green); } .dot.lead::before { background: var(--green); }
+    .dot.gap { color: #B26B00; } .dot.gap::before { background: #B26B00; }
+    @media (max-width: 640px) { .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-kpis div:nth-child(3) { border-left: 0; } .dash-kpis div:nth-child(n+3) { border-top: 1px solid var(--line-soft); } }
+
+    /* Form */
+    .signup { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: start; }
+    .signup ul { list-style: none; padding: 0; margin: 26px 0 0; }
+    .signup li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+    .signup li b { color: var(--text); font-weight: 500; }
+    form.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 28px; display: grid; gap: 16px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+    label span.opt { color: var(--faint); font-weight: 400; }
+    input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 15px; background: var(--surface); color: var(--text); }
+    textarea { min-height: 84px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--faint); box-shadow: 0 0 0 3px var(--line-soft); }
+    .consent { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; color: var(--muted); font-size: 13px; }
+    .consent input { width: auto; margin-top: 3px; }
+    .form-msg { font-size: 14px; color: var(--muted); min-height: 1.2em; }
+    .form-msg.error { color: #B3261E; }
+    .done { text-align: left; }
+    .done h3 { font-size: 20px; }
+    .done p { color: var(--muted); margin: 8px 0 0; }
+    .hidden-field { position: absolute; left: -9999px; }
+    @media (max-width: 920px) { .signup { grid-template-columns: 1fr; gap: 36px; } }
+    @media (max-width: 520px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+
+    /* FAQ */
+    .faq { max-width: 760px; }
+    details { border-top: 1px solid var(--line); padding: 18px 0; }
+    details:last-child { border-bottom: 1px solid var(--line); }
+    summary { cursor: pointer; font-weight: 500; font-size: 17px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+    details[open] summary::after { content: "–"; }
+    details p { color: var(--muted); margin: 10px 0 0; }
+
+    .cta-band { background: var(--ink); color: #fff; border-radius: 16px; padding: 56px; display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap; }
+    .cta-band p { color: #BDBAB2; margin: 10px 0 0; }
+    .cta-band .btn { background: #fff; color: var(--ink); border-color: #fff; }
+    .cta-band .btn:hover { background: var(--sand); border-color: var(--sand); }
+    @media (max-width: 640px) { .cta-band { padding: 36px 24px; } }
+
+    footer { padding: 40px 0 calc(48px + env(safe-area-inset-bottom, 0px)); color: var(--faint); font-size: 13px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    footer img { height: 12px; opacity: .6; }
+
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .m, .toast { transition: none; } }
+  </style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a href="#" aria-label="Athenika home"><img src="athenika-logo.svg" alt="Athenika"></a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <span class="spacer"></span>
+    <a class="btn" href="#pilot">Get a free demo</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">For solar, battery and heat pump installers</div>
+      <h1>Answer every homeowner. Capture every lead.</h1>
+      <p class="lead">Athenika is an assistant for your website. It answers visitors' questions around the clock, using only your own content, and passes buyers straight to your team.</p>
+      <div class="ctas">
+        <a class="btn" href="#pilot">Get a free demo on your website</a>
+        <a class="btn secondary" href="#how">How it works</a>
+      </div>
+      <div class="note">Free pilot for the first installers. No credit card, no developer needed.</div>
+    </div>
+
+    <div>
+      <div class="browser" aria-hidden="true">
+        <div class="browser-bar"><i></i><i></i><i></i><span>brightside-solar.example</span></div>
+        <div class="site">
+          <div class="site-head"><b>Brightside Solar</b><span>Solar · Batteries · Financing</span></div>
+          <div class="site-hero">
+            <div class="t">Clean power for San Diego homes</div>
+            <div class="s"></div><div class="s short"></div>
+            <span class="b">Get a quote</span>
+          </div>
+          <div class="toast" id="toast"><b>New lead</b><span>jordan.lee@email.com · San Diego</span></div>
+          <div class="chat">
+            <div class="chat-head">Brightside Solar <small>Assistant</small></div>
+            <div class="chat-body" id="chat"></div>
+            <div class="chat-input">Ask a question…</div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-caption">Example on a fictional installer website</div>
+    </div>
+  </div>
+</header>
+
+<section class="border-top">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">The problem</div>
+      <h2>Homeowners have questions. Your website makes them search.</h2>
+    </div>
+    <div class="problems">
+      <div><h3>Answers are hard to find</h3><p>Financing, incentives, service areas and timelines are spread across dozens of pages. Most visitors won't dig, they leave.</p></div>
+      <div><h3>Your team answers the same questions</h3><p>Phone and email fill up with basics, while serious buyers wait for a call back.</p></div>
+      <div><h3>You don't know what people look for</h3><p>Analytics show page views, not the questions homeowners actually had or what your site failed to answer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="border-top">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">How it works</div>
+      <h2>Live on your website in minutes</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Share your website</h3><p>Athenika reads your pages, from products and pricing to FAQs and service areas.</p></div>
+      <div class="step"><h3>It matches your brand</h3><p>Colors, fonts and logo are picked up automatically, so the assistant looks like part of your site.</p></div>
+      <div class="step"><h3>Add one line of code</h3><p>Paste a single script tag, or send it to whoever manages your website.</p><code>&lt;script src="…/widget.js" data-site="your-site"&gt;&lt;/script&gt;</code></div>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="border-top">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Features</div>
+      <h2>Built for how energy companies sell</h2>
+    </div>
+    <div class="features">
+      <div class="feature"><span class="tag">Accurate</span><h3>Answers only from your content</h3><p>No invented prices or promises. If your website doesn't cover something, Athenika says so and points to your team.</p></div>
+      <div class="feature"><span class="tag">Sales</span><h3>Turns interest into leads</h3><p>When a visitor wants a quote or consultation, Athenika asks for their email and sends you the lead with the full conversation.</p></div>
+      <div class="feature"><span class="tag">Insights</span><h3>See what homeowners ask</h3><p>A live dashboard shows every question, your leads, and the gaps your website doesn't answer yet.</p></div>
+      <div class="feature"><span class="tag">Knowledge</span><h3>Add what's not on your site</h3><p>Upload price lists or product sheets, or type in current promotions. The assistant uses them right away.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="border-top">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Dashboard</div>
+      <h2>Know what your visitors want</h2>
+      <p>Every conversation, lead and content gap in one place.</p>
+    </div>
+    <div class="dash" aria-label="Example dashboard">
+      <div class="dash-kpis">
+        <div><small>Conversations</small><strong>128</strong></div>
+        <div><small>Leads</small><strong>14</strong></div>
+        <div><small>Median response</small><strong>4.2s</strong></div>
+        <div><small>Content gaps</small><strong>6</strong></div>
+      </div>
+      <div class="dash-rows">
+        <div class="dash-row"><span class="t">2m ago</span><span>Can I add a battery to my existing system?</span><span class="dot lead">Lead</span></div>
+        <div class="dash-row"><span class="t">9m ago</span><span>Do you offer $0 down financing?</span><span class="dot">Answered</span></div>
+        <div class="dash-row"><span class="t">14m ago</span><span>How long is the wait for an installation right now?</span><span class="dot gap">Gap</span></div>
+        <div class="dash-row"><span class="t">21m ago</span><span>Do you serve Chula Vista?</span><span class="dot">Answered</span></div>
+      </div>
+    </div>
+    <div class="mock-caption">Example data</div>
+  </div>
+</section>
+
+<section id="pilot" class="border-top">
+  <div class="wrap signup">
+    <div>
+      <div class="eyebrow">Free pilot</div>
+      <h2>See Athenika on your own website</h2>
+      <p class="lead" style="font-size:17px;margin-top:14px">Leave your website and we'll send you a personal demo built on your site, usually within two business days.</p>
+      <ul>
+        <li><b>Personal demo</b> on your real website, with your branding</li>
+        <li><b>Free 4-week pilot</b> for the first installers</li>
+        <li><b>No commitment</b>, no credit card</li>
+      </ul>
+    </div>
+
+    <form class="card" id="interest" name="interest" method="POST" data-netlify="true" netlify-honeypot="company-url">
+      <input type="hidden" name="form-name" value="interest">
+      <label class="hidden-field">Leave this empty <input name="company-url" tabindex="-1" autocomplete="off"></label>
+      <div class="row2">
+        <label>Name <input name="name" autocomplete="name" required></label>
+        <label>Company <input name="company" autocomplete="organization" required></label>
+      </div>
+      <div class="row2">
+        <label>Work email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Website <input name="website" type="url" placeholder="https://" required></label>
+      </div>
+      <label>What do you mainly install?
+        <select name="business" required>
+          <option value="">Select…</option>
+          <option>Solar</option>
+          <option>Solar and batteries</option>
+          <option>Heat pumps / HVAC</option>
+          <option>EV chargers</option>
+          <option>Several of these</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label><span>What matters most to you? <span class="opt">(optional)</span></span>
+        <textarea name="message" placeholder="e.g. more qualified leads, fewer repetitive calls, answering after hours"></textarea>
+      </label>
+      <label class="consent"><input type="checkbox" name="consent" value="yes" required> I agree that Athenika may contact me about a demo and pilot. We won't share your details.</label>
+      <button class="btn" type="submit">Request my free demo</button>
+      <div class="form-msg" id="form-msg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<section id="faq" class="border-top">
+  <div class="wrap">
+    <div class="section-head"><div class="eyebrow">FAQ</div><h2>Questions</h2></div>
+    <div class="faq">
+      <details><summary>What does the pilot cost?</summary><p>Nothing. The pilot is free for four weeks, and there's no commitment afterwards.</p></details>
+      <details><summary>Do I need a developer?</summary><p>No. You add one line of code to your website, or forward it to whoever manages your site. We help with the setup.</p></details>
+      <details><summary>Can the assistant make things up?</summary><p>It answers only from your website and the information you add. If something isn't covered, it says so and offers to connect the visitor with your team.</p></details>
+      <details><summary>Which website builders work?</summary><p>Any site where you can add a script tag, including WordPress, Webflow, Squarespace, Wix and custom sites.</p></details>
+      <details><summary>Which languages does it speak?</summary><p>English and German today. It replies in the visitor's language.</p></details>
+      <details><summary>Who is behind Athenika?</summary><p>Athenika is an early-stage startup built by a team of students. We're working with our first installers to shape the product.</p></details>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Ready to see it on your website?</h2>
+        <p>Personal demo, free pilot, no commitment.</p>
+      </div>
+      <a class="btn" href="#pilot">Get a free demo</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <img src="athenika-logo.svg" alt="Athenika">
+    <span>© 2026 Athenika · Early access</span>
+  </div>
+</footer>
+
+<script>
+// Nav border after scrolling.
+const nav = document.getElementById("nav");
+addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+
+// Scripted chat in the hero mock (no AI calls, loops).
+const chat = document.getElementById("chat"), toast = document.getElementById("toast");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const script = [
+  ["user", "Do you install batteries with solar in San Diego?"],
+  ["bot", "Yes. We install solar with battery storage across San Diego County. Most systems go in 6–8 weeks after approval."],
+  ["user", "Great. Can someone send me a quote?"],
+  ["bot", "Happy to help. Leave your email and our team will get back to you."],
+  ["form"],
+];
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms));
+function add(cls, html) {
+  const el = document.createElement("div");
+  el.className = `m ${cls}`; el.innerHTML = html; chat.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("show"));
+  return el;
+}
+async function type(el, text) {
+  if (reduced) return (el.textContent = text);
+  for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await wait(28); }
+}
+async function play() {
+  chat.innerHTML = ""; toast.classList.remove("show");
+  await wait(700);
+  for (const [who, text] of script) {
+    if (who === "user") { add("user", ""); await type(chat.lastChild, text); await wait(500); }
+    if (who === "bot") {
+      const el = add("bot", '<span class="typing"><i></i><i></i><i></i></span>');
+      await wait(1100); el.textContent = text; await wait(1400);
+    }
+    if (who === "form") {
+      const el = add("form", 'Your email<div class="field"></div>');
+      await wait(500); await type(el.querySelector(".field"), "jordan.lee@email.com"); await wait(500);
+      el.insertAdjacentHTML("beforeend", '<div class="ok">Sent. The team will be in touch.</div>');
+      await wait(600); toast.classList.add("show");
+    }
+  }
+  if (!reduced) { await wait(4500); play(); }
+}
+play();
+
+// Interest form: submitted to Netlify Forms without leaving the page.
+const form = document.getElementById("interest"), msg = document.getElementById("form-msg");
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = form.querySelector("button");
+  button.disabled = true; msg.className = "form-msg"; msg.textContent = "Sending…";
+  try {
+    const resp = await fetch("/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(new FormData(form)).toString(),
+    });
+    if (!resp.ok) throw new Error(resp.status);
+    form.innerHTML = '<div class="done"><h3>Thanks, we got it.</h3><p>We\'ll build a demo on your website and send it to you, usually within two business days.</p></div>';
+  } catch {
+    button.disabled = false;
+    msg.className = "form-msg error";
+    msg.textContent = "Something went wrong. Please try again in a moment.";
+  }
+});
+</script>
+</body>
+</html>
