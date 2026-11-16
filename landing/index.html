@@ -419,6 +419,22 @@ async function play() {
 }
 play();
 
+// Traction counter (own Netlify function, no cookies, no IPs). Visits marked ?notrack=1 or from traction.html are skipped.
+const store = (() => { try { return localStorage; } catch { return null; } })();
+const params = new URLSearchParams(location.search);
+if (params.has("notrack")) store?.setItem("athenika-notrack", "1");
+let visitor = store?.getItem("athenika-visitor");
+if (!visitor) { visitor = Math.random().toString(36).slice(2, 12); store?.setItem("athenika-visitor", visitor); }
+const source = params.get("ref") || params.get("utm_source") || "";
+const referrer = document.referrer && new URL(document.referrer).host !== location.host ? new URL(document.referrer).host.replace(/^www\./, "") : "";
+function track(e) {
+  if (store?.getItem("athenika-notrack")) return;
+  const body = JSON.stringify({ e, v: visitor, src: source, r: referrer });
+  if (!navigator.sendBeacon?.("/api/hit", body)) fetch("/api/hit", { method: "POST", body, keepalive: true }).catch(() => {});
+}
+track("view");
+document.querySelectorAll('a[href="#pilot"]').forEach((a) => a.addEventListener("click", () => track("cta")));
+
 // Interest form: submitted to Netlify Forms without leaving the page.
 const form = document.getElementById("interest"), msg = document.getElementById("form-msg");
 form.addEventListener("submit", async (e) => {
@@ -432,6 +448,7 @@ form.addEventListener("submit", async (e) => {
       body: new URLSearchParams(new FormData(form)).toString(),
     });
     if (!resp.ok) throw new Error(resp.status);
+    track("form");
     form.innerHTML = '<div class="done"><h3>Thanks, we got it.</h3><p>We\'ll build a demo on your website and send it to you, usually within two business days.</p></div>';
   } catch {
     button.disabled = false;

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Athenika · Traction</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #0B0B0C; --text: #1D1D1F; --muted: #6E6C67; --faint: #9A9891; --line: #E6E4DE; --bg: #F7F6F3; --surface: #FFFFFF; --red: #B4372F; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.5 "Inter Tight", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+    h2 { font-size: 13px; font-weight: 600; margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; }
+    .kpi { padding: 16px; border-left: 1px solid var(--line); }
+    .kpi:first-child { border-left: 0; }
+    .kpi span { display: block; color: var(--muted); font-size: 13px; }
+    .kpi b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+    th { font-weight: 500; color: var(--muted); font-size: 12px; }
+    td.n, th.n { text-align: right; }
+    tr:last-child td { border-bottom: 0; }
+    .bar { height: 6px; background: var(--ink); border-radius: 3px; min-width: 2px; }
+    .empty { padding: 16px; color: var(--muted); }
+    form { display: flex; gap: 8px; max-width: 420px; }
+    input { flex: 1; font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    button { font: inherit; font-weight: 500; padding: 9px 16px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; cursor: pointer; }
+    .error { color: var(--red); margin-top: 8px; }
+    @media (max-width: 720px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi:nth-child(3) { border-left: 0; }
+      .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Landing page traction</h1>
+    <span class="muted" id="updated"></span>
+  </header>
+
+  <div id="login" hidden>
+    <p class="muted">Enter the key you set as TRACTION_KEY in Netlify.</p>
+    <form id="login-form"><input id="key" type="password" placeholder="Key" autocomplete="off"><button>Show</button></form>
+    <div class="error" id="login-error"></div>
+  </div>
+
+  <div id="stats" hidden>
+    <div class="kpis">
+      <div class="kpi"><span>Visitors</span><b id="k-visitors">0</b></div>
+      <div class="kpi"><span>Page views</span><b id="k-views">0</b></div>
+      <div class="kpi"><span>Clicked “Get a demo”</span><b id="k-cta">0</b></div>
+      <div class="kpi"><span>Demo requests</span><b id="k-forms">0</b></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>By day (US Eastern)</h2><div id="days"></div></div>
+      <div>
+        <div class="card" style="margin-bottom:16px"><h2>Campaign source</h2><div id="sources"></div></div>
+        <div class="card"><h2>Referring sites</h2><div id="referrers"></div></div>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:16px">Unique visitors are counted per browser. Your own visits from this browser are not counted. Demo requests with full details are in Netlify → Forms → interest.</p>
+  </div>
+</div>
+
+<script>
+// Opening this page marks the browser as the team's own, so the landing page stops counting it.
+try { localStorage.setItem("athenika-notrack", "1"); } catch {}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let key = (() => { try { return localStorage.getItem("athenika-traction-key") || ""; } catch { return ""; } })();
+
+function table(rows, head) {
+  if (!rows.length) return '<div class="empty">No data yet</div>';
+  const max = Math.max(...rows.map((r) => r[1]));
+  return `<table><tr><th>${head}</th><th class="n">Visitors</th><th style="width:30%"></th></tr>${rows.map(([name, n]) =>
+    `<tr><td>${esc(name)}</td><td class="n">${n}</td><td><div class="bar" style="width:${(n / max) * 100}%"></div></td></tr>`).join("")}</table>`;
+}
+
+async function load() {
+  const resp = await fetch("/api/stats", { headers: { "x-key": key } });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    $("stats").hidden = true; $("login").hidden = false;
+    $("login-error").textContent = key ? data.error || "Could not load stats" : "";
+    return false;
+  }
+  $("login").hidden = true; $("stats").hidden = false;
+  $("k-visitors").textContent = data.visitors;
+  $("k-views").textContent = data.views;
+  $("k-cta").textContent = data.cta_clicks;
+  $("k-forms").textContent = data.forms;
+  $("days").innerHTML = data.days.length
+    ? `<table><tr><th>Day</th><th class="n">Visitors</th><th class="n">Views</th><th class="n">Requests</th></tr>${data.days.map((d) =>
+        `<tr><td>${esc(d.day)}</td><td class="n">${d.visitors}</td><td class="n">${d.views}</td><td class="n">${d.forms}</td></tr>`).join("")}</table>`
+    : '<div class="empty">No visits yet</div>';
+  $("sources").innerHTML = table(data.sources, "Source");
+  $("referrers").innerHTML = table(data.referrers, "Site");
+  $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return true;
+}
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  key = $("key").value.trim();
+  if (await load()) { try { localStorage.setItem("athenika-traction-key", key); } catch {} }
+});
+load();
+setInterval(() => { if (!$("stats").hidden) load(); }, 30000);
+</script>
+</body>
+</html>

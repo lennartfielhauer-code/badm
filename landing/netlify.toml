@@ -1,0 +1,4 @@
+# Netlify settings when the site is linked to the GitHub repo with base directory "landing".
+[build]
+  publish = "."
+  functions = "netlify/functions"
