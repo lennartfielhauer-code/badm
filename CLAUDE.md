@@ -45,7 +45,7 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   (geteilt zwischen Render und lokal!). Deshalb Modell-Kette `GEMINI_MODELS`; bei 429/503 nächstes Modell.
   Modelle mit 429 werden bis zum `retryDelay` übersprungen (in-memory). Ein Testlauf (12 Fragen) verbraucht gut die
   Hälfte des Tageskontingents eines Modells.
-  SDK-eigene Retries sind aus. Regeln stehen **nach** dem Website-Inhalt, sonst antwortet Gemini auf
+  Auch bei Timeout (30 s) nächstes Modell. SDK-eigene Retries sind aus. Regeln stehen **nach** dem Website-Inhalt, sonst antwortet Gemini auf
   englische Fragen deutsch.
 - **`\x1e` im Text-Stream** = „Teilantwort verwerfen“ (Modellwechsel mitten in der Antwort oder Fehler).
   Das Widget schneidet alles bis zum letzten `\x1e` ab.
@@ -80,7 +80,7 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   `GEMINI_API_KEY`, `ADMIN_TOKEN`.
 - Render-Festplatte wird bei Neustart gelöscht → nur Site-Daten, die im Repo liegen, bleiben. `data/` ist
   in `.gitignore`; dauerhafte Sites per `git add -f data/<site-id>/{site,pages,chunks}.json`
-  (ohne `embeddings.npy`). Aktuell: Imkerei und Sunrun (`sunrun-com`, Demo für die US-Präsentation).
+  (ohne `embeddings.npy`). Aktuell: Imkerei, Sunrun (`sunrun-com`, Demo für die US-Präsentation) und Greenify (`greenifyenergysavers-com`, Demo für einen Interessenten aus der Mail-Kampagne; Farbe/Schrift in `site.json` von Hand korrigiert).
 - Schläft nach 15 Min. ohne Besucher. `.github/workflows/keep-render-awake.yml` pingt werktags tagsüber
   (GitHub-Freiminuten für private Repos sind begrenzt). Push von Workflow-Dateien braucht Token-Scope `workflow`.
 - `Dockerfile` existiert für andere Hoster (nicht für Render genutzt). Hugging Face Spaces scheidet aus
