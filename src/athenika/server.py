@@ -9,6 +9,7 @@ import secrets
 import time
 import uuid
 from datetime import datetime, timezone
+from html import escape
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -290,9 +291,22 @@ def preview(site_id: str, request: Request) -> HTMLResponse:
 
 
 @app.get("/demo/{site_id}", response_class=HTMLResponse)
-def demo(site_id: str) -> HTMLResponse:
+def demo(site_id: str, request: Request) -> HTMLResponse:
     site = store.load_site(site_id)
     if not site:
         raise HTTPException(404, "Unknown site")
+    lang = "de" if site.get("theme", {}).get("lang") == "de" else "en"
+    # Widget options as in /preview, e.g. ?position=left when the site has its own chat button bottom right.
+    options = {k: v for k, v in request.query_params.items() if k in ("primary", "lang", "position", "bottom")}
+    side = {"de": "links", "en": "left"} if options.get("position") == "left" else {"de": "rechts", "en": "right"}
+    link = f'<a href="{escape(site["url"])}" target="_blank">{escape(site["url"])}</a>'
+    bar = (f"Demo-Vorschau für {link} · Chat-Button unten {side['de']}" if lang == "de"
+           else f"Demo for {link} · chat button bottom {side['en']}")
     html = (STATIC / "demo.html").read_text()
-    return HTMLResponse(html.replace("{{SITE_ID}}", site_id).replace("{{SITE_URL}}", site["url"]))
+    return HTMLResponse(
+        html.replace("{{LANG}}", lang)
+        .replace("{{BAR}}", bar)
+        .replace("{{OPTIONS}}", "".join(f' data-{k}="{escape(v)}"' for k, v in options.items()))
+        .replace("{{SITE_ID}}", site_id)
+        .replace("{{SITE_URL}}", site["url"])
+    )

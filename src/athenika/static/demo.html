@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="{{LANG}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,9 +12,9 @@
   </style>
 </head>
 <body>
-  <div class="bar">Demo-Vorschau für <a href="{{SITE_URL}}" target="_blank">{{SITE_URL}}</a> · Chat-Button unten rechts</div>
+  <div class="bar">{{BAR}}</div>
   <!-- Some sites forbid being framed; then only the chat button is visible on a blank page. -->
   <iframe src="{{SITE_URL}}" title="Website preview"></iframe>
-  <script src="/widget.js" data-site="{{SITE_ID}}" defer></script>
+  <script src="/widget.js" data-site="{{SITE_ID}}"{{OPTIONS}} defer></script>
 </body>
 </html>

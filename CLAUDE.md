@@ -71,6 +71,10 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.
   In der Vorschau testbar: `/preview/<id>?bottom=80`.
+- **Demo-Links für Interessenten**: `/preview/<id>` holt die Startseite über Render – Seiten hinter Cloudflare-Bot-Schutz
+  (z. B. Greenify) liefern dann nur „Just a moment…“. Dann `/demo/<id>` nehmen (echte Seite im iframe, geht nur ohne
+  X-Frame-Options); gleiche Optionen, z. B. `?position=left`, wenn die Seite schon einen eigenen Chat-Button rechts hat.
+  Leiste oben auf Englisch, außer die Site ist deutsch.
 
 ## Hosting
 
