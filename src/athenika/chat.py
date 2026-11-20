@@ -19,9 +19,11 @@ MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 EFFORT = os.getenv("CLAUDE_EFFORT", "low")
 # Tried in order: the free tier allows only a few requests per minute *per model*, so when one model
 # is rate-limited (429) or overloaded (503) the next one answers.
-GEMINI_MODELS = os.getenv("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")
+GEMINI_MODELS = os.getenv("GEMINI_MODELS", "gemini-3.1-flash-lite,gemini-3.5-flash,gemini-3.5-flash-lite").split(",")
 # Model -> time until which it is skipped, after a 429 (e.g. the free tier's daily quota of 20 requests per model).
 _gemini_cooldown: dict[str, float] = {}
+# Seconds a model is skipped after a 503 or timeout (a 429 uses the retryDelay Google sends instead).
+OVERLOAD_COOLDOWN = 300
 # Sites up to this size are sent to the model in full instead of searching for excerpts.
 FULL_CONTEXT_MAX_CHARS = int(os.getenv("FULL_CONTEXT_MAX_CHARS") or 200_000)
 # Sent in the text stream to tell the widget to discard the partial answer (a retry follows).
@@ -164,7 +166,8 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
     client = genai.Client(
         api_key=os.environ["GEMINI_API_KEY"],
         # No SDK-internal retries: on a rate limit or timeout we switch to the next model instead of waiting.
-        http_options=types.HttpOptions(timeout=30_000, retry_options=types.HttpRetryOptions(attempts=1)),
+        # The timeout applies per read, so a long streamed answer is fine; only a silent model is cut off.
+        http_options=types.HttpOptions(timeout=12_000, retry_options=types.HttpRetryOptions(attempts=1)),
     )
     contents = [
         types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
@@ -196,6 +199,9 @@ def _stream_gemini(rules: str, site_context: str | None, messages: list[dict]) -
             if isinstance(exc, errors.APIError):
                 _note_rate_limit(model, exc)
             retryable = isinstance(exc, httpx.TimeoutException) or exc.code == 429 or isinstance(exc, errors.ServerError)
+            if retryable and _gemini_cooldown.get(model, 0) <= time.time():
+                # Overloaded or hanging models tend to stay so for a while; skip them instead of waiting on every question.
+                _gemini_cooldown[model] = time.time() + OVERLOAD_COOLDOWN
             if not retryable or i == len(models) - 1:
                 raise
             if produced:

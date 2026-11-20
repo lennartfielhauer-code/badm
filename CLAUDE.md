@@ -45,7 +45,9 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   (geteilt zwischen Render und lokal!). Deshalb Modell-Kette `GEMINI_MODELS`; bei 429/503 nächstes Modell.
   Modelle mit 429 werden bis zum `retryDelay` übersprungen (in-memory). Ein Testlauf (12 Fragen) verbraucht gut die
   Hälfte des Tageskontingents eines Modells.
-  Auch bei Timeout (30 s) nächstes Modell. SDK-eigene Retries sind aus. Regeln stehen **nach** dem Website-Inhalt, sonst antwortet Gemini auf
+  Auch bei Timeout (12 s ohne Daten) nächstes Modell; Modelle mit 503/Timeout werden 5 Min. übersprungen.
+  `gemini-3.1-flash-lite` steht vorn: am 20.11.2026 als einziges zuverlässig schnell (~2 s), besteht alle 12 Testfälle.
+  SDK-eigene Retries sind aus. Regeln stehen **nach** dem Website-Inhalt, sonst antwortet Gemini auf
   englische Fragen deutsch.
 - **`\x1e` im Text-Stream** = „Teilantwort verwerfen“ (Modellwechsel mitten in der Antwort oder Fehler).
   Das Widget schneidet alles bis zum letzten `\x1e` ab.
