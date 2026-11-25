@@ -11,7 +11,7 @@ export default async (req) => {
 
   const { blobs } = await getStore("traction").list();
   const days = new Map(), visitors = new Set(), sources = new Map(), referrers = new Map();
-  const formVisitors = new Set(), ctaVisitors = new Set();
+  const formVisitors = new Set(), ctaVisitors = new Set(), startVisitors = new Set();
   let views = 0;
   for (const { key: k } of blobs) {
     const [day, event, visitor, source, referrer] = k.split("/");
@@ -27,12 +27,14 @@ export default async (req) => {
       visitors.add(visitor);
     }
     if (event === "cta") ctaVisitors.add(visitor);
+    if (event === "start") startVisitors.add(visitor);
     if (event === "form") { formVisitors.add(visitor); d.forms++; }
   }
   return Response.json({
     visitors: visitors.size,
     views,
     cta_clicks: ctaVisitors.size,
+    form_starts: startVisitors.size,
     forms: formVisitors.size,
     days: [...days].sort((a, b) => b[0].localeCompare(a[0]))
       .map(([day, d]) => ({ day, views: d.views, visitors: d.visitors.size, forms: d.forms })),

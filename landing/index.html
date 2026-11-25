@@ -50,7 +50,10 @@
     .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; }
     .hero .lead { margin: 22px 0 30px; }
     .hero .ctas { display: flex; gap: 10px; flex-wrap: wrap; }
-    .hero .note { margin-top: 16px; font-size: 13px; color: var(--faint); }
+    .hero .note { margin-top: 14px; font-size: 13px; color: var(--faint); }
+    .quick { display: flex; gap: 8px; max-width: 480px; }
+    .quick input { flex: 1; min-width: 0; padding: 13px 14px; }
+    @media (max-width: 420px) { .quick { flex-direction: column; } }
     @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; gap: 44px; } .hero { padding-top: 44px; } }
 
     /* Product mock */
@@ -150,6 +153,7 @@
     .done h3 { font-size: 20px; }
     .done p { color: var(--muted); margin: 8px 0 0; }
     .hidden-field { position: absolute; left: -9999px; }
+    .muted-note { color: var(--faint); font-size: 14px; margin: 18px 0 0; }
     @media (max-width: 920px) { .signup { grid-template-columns: 1fr; gap: 36px; } }
     @media (max-width: 520px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
 
@@ -197,11 +201,11 @@
       <div class="eyebrow">For solar, battery and heat pump installers</div>
       <h1>Answer every homeowner. Capture every lead.</h1>
       <p class="lead">Athenika is an assistant for your website. It answers visitors' questions around the clock, using only your own content, and passes buyers straight to your team.</p>
-      <div class="ctas">
-        <a class="btn" href="#pilot">Get a free demo on your website</a>
-        <a class="btn secondary" href="#how">How it works</a>
-      </div>
-      <div class="note">Free pilot for the first installers. No credit card, no developer needed.</div>
+      <form class="quick" id="quick">
+        <input name="website" placeholder="yourcompany.com" aria-label="Your website" autocomplete="url" required>
+        <button class="btn" type="submit">Get my free demo</button>
+      </form>
+      <div class="note">We build it on a copy of your site and email you the link. Free, nothing to install.</div>
     </div>
 
     <div>
@@ -300,41 +304,25 @@
     <div>
       <div class="eyebrow">Free pilot</div>
       <h2>See Athenika on your own website</h2>
-      <p class="lead" style="font-size:17px;margin-top:14px">Leave your website and we'll send you a personal demo built on your site, usually within two business days.</p>
+      <p class="lead" style="font-size:17px;margin-top:14px">Two fields, that's it. We build the assistant on a copy of your site and email you a link to try it, usually within two business days.</p>
       <ul>
         <li><b>Personal demo</b> on your real website, with your branding</li>
-        <li><b>Free 4-week pilot</b> for the first installers</li>
-        <li><b>No commitment</b>, no credit card</li>
+        <li><b>Nothing to install</b> and no call needed to see it</li>
+        <li><b>Free</b>, no commitment, no credit card</li>
       </ul>
+      <p class="muted-note">Got our email? You can also just reply to it.</p>
     </div>
 
     <form class="card" id="interest" name="interest" method="POST" data-netlify="true" netlify-honeypot="company-url">
       <input type="hidden" name="form-name" value="interest">
       <label class="hidden-field">Leave this empty <input name="company-url" tabindex="-1" autocomplete="off"></label>
-      <div class="row2">
-        <label>Name <input name="name" autocomplete="name" required></label>
-        <label>Company <input name="company" autocomplete="organization" required></label>
-      </div>
-      <div class="row2">
-        <label>Work email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Website <input name="website" type="url" placeholder="https://" required></label>
-      </div>
-      <label>What do you mainly install?
-        <select name="business" required>
-          <option value="">Select…</option>
-          <option>Solar</option>
-          <option>Solar and batteries</option>
-          <option>Heat pumps / HVAC</option>
-          <option>EV chargers</option>
-          <option>Several of these</option>
-          <option>Other</option>
-        </select>
+      <label>Your website <input name="website" id="pilot-website" placeholder="yourcompany.com" autocomplete="url" required></label>
+      <label>Email for the demo link <input name="email" id="pilot-email" type="email" autocomplete="email" required></label>
+      <label><span>Anything we should know? <span class="opt">(optional)</span></span>
+        <textarea name="message" placeholder="e.g. we get lots of financing questions, or we mostly want more quote requests"></textarea>
       </label>
-      <label><span>What matters most to you? <span class="opt">(optional)</span></span>
-        <textarea name="message" placeholder="e.g. more qualified leads, fewer repetitive calls, answering after hours"></textarea>
-      </label>
-      <label class="consent"><input type="checkbox" name="consent" value="yes" required> I agree that Athenika may contact me about a demo and pilot. We won't share your details.</label>
-      <button class="btn" type="submit">Request my free demo</button>
+      <label class="consent"><input type="checkbox" name="consent" value="yes" required> Athenika may email me about the demo. We won't share your details.</label>
+      <button class="btn" type="submit">Send me my demo</button>
       <div class="form-msg" id="form-msg" role="status"></div>
     </form>
   </div>
@@ -435,8 +423,18 @@ function track(e) {
 track("view");
 document.querySelectorAll('a[href="#pilot"]').forEach((a) => a.addEventListener("click", () => track("cta")));
 
+// Hero quick form: carries the website over to the pilot form, so only the email is left to fill in.
+document.getElementById("quick").addEventListener("submit", (e) => {
+  e.preventDefault();
+  track("cta");
+  document.getElementById("pilot-website").value = e.target.website.value.trim();
+  document.getElementById("pilot").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  document.getElementById("pilot-email").focus({ preventScroll: true });
+});
+
 // Interest form: submitted to Netlify Forms without leaving the page.
 const form = document.getElementById("interest"), msg = document.getElementById("form-msg");
+form.addEventListener("focusin", () => track("start"), { once: true });
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const button = form.querySelector("button");

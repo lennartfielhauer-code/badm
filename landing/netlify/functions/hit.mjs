@@ -2,7 +2,7 @@
 // No IPs, no cookies: the visitor id is a random string from the visitor's localStorage.
 import { getStore } from "@netlify/blobs";
 
-const EVENTS = new Set(["view", "cta", "form"]);
+const EVENTS = new Set(["view", "cta", "start", "form"]);
 const clean = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 40) || "-";
 
 export default async (req) => {
