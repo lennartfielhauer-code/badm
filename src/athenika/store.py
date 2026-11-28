@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
 
+import httpx
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from . import db
+
 DATA_DIR = Path(os.getenv("DATA_DIR") or Path(__file__).resolve().parents[2] / "data")
+log = logging.getLogger("uvicorn.error")
 EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 STOPWORDS = set(
@@ -120,11 +125,33 @@ def search(site_id: str, query: str, k: int = 8) -> list[dict]:
     return [chunks[i] for i in best]
 
 
+_knowledge_cache: dict[str, list[dict]] = {}
+
+
 def load_knowledge(site_id: str) -> list[dict]:
-    """Extra facts the business added in the dashboard, beyond what its website says."""
+    """Extra facts the business added in the dashboard, beyond what its website says.
+
+    Kept in Supabase when configured (one row per site) and cached in memory, since every chat answer needs them.
+    """
+    if site_id in _knowledge_cache:
+        return _knowledge_cache[site_id]
     path = site_dir(site_id) / "knowledge.json"
-    return json.loads(path.read_text()) if path.exists() else []
+    entries = json.loads(path.read_text()) if path.exists() else []
+    if db.enabled():
+        try:
+            rows = db.select("knowledge", {"select": "entries", "site_id": f"eq.{site_id}"})
+            if rows:
+                entries = rows[0]["entries"]
+            _knowledge_cache[site_id] = entries
+        except httpx.HTTPError:
+            log.exception("Could not load knowledge from Supabase; using the local file")
+    return entries
 
 
 def save_knowledge(site_id: str, entries: list[dict]) -> None:
+    # Supabase first: if it fails, the dashboard shows an error instead of a change that vanishes on restart.
+    if db.enabled():
+        db.upsert("knowledge", {"site_id": site_id, "entries": entries}, key="site_id")
+    site_dir(site_id).mkdir(parents=True, exist_ok=True)
     (site_dir(site_id) / "knowledge.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2))
+    _knowledge_cache[site_id] = entries

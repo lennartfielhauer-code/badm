@@ -69,7 +69,8 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   Website keine Antwort hat (Widget blendet es aus). Knowledge-Einträge (`knowledge.json`) stehen als `<business_info>`
   im Prompt und haben Vorrang vor der Website. Dateien (PDF, DOCX, TXT, MD, CSV, max. 10 MB) werden per
   `POST /api/sites/<id>/knowledge/files` (Rohdaten im Body, Name in `X-Filename`) zu Text (`documents.py`, max.
-  50.000 Zeichen pro Datei) und landen komplett im Prompt; bei vielen großen Dateien wäre Suche statt Volltext nötig. Chat-Log und Knowledge liegen auf Render nur auf der flüchtigen Platte.
+  50.000 Zeichen pro Datei) und landen komplett im Prompt; bei vielen großen Dateien wäre Suche statt Volltext nötig. Chat-Log (Tabelle `chats`) und Knowledge (Tabelle `knowledge`, eine Zeile pro Site, im Speicher gecacht) liegen in
+  Supabase (`db.py`); ohne Supabase oder bei Fehlern in Dateien unter `DATA_DIR` (auf Render flüchtig).
 - **Qualifizierte Leads**: `"lead_form": "energy"` in `site.json` zeigt im Kontaktformular optional PLZ, Eigentum und
   Stromkosten (`details` am Lead, auch in Mail und Dashboard). Aktiv für Greenify und Sunrun. Supabase-Tabelle braucht
   die Spalte `details` (steht in `deploy/supabase.sql`).

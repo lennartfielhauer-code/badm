@@ -1,12 +1,13 @@
 """Chat log and the numbers behind the customer dashboard.
 
-Every answered question is appended to DATA_DIR/<site>/chats.jsonl. Like leads without Supabase, the log is lost
-when Render restarts the service; good enough for the prototype.
+Every answered question goes to the Supabase table `chats` (see db.py); without Supabase, or if a write fails, it is
+appended to DATA_DIR/<site>/chats.jsonl, which is lost when Render restarts the service.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 import time
@@ -14,10 +15,13 @@ from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import leads, store
+import httpx
+
+from . import db, leads, store
 from .chat import GAP_MARKER, LEAD_MARKER
 
 _lock = threading.Lock()
+log = logging.getLogger("uvicorn.error")
 GERMAN_RE = re.compile(r"\b(und|nicht|ich|wir|ist|der|die|das|kann|für)\b", re.IGNORECASE)
 # Assumption shown in the dashboard: an answered question saves the team one short call or e-mail.
 MINUTES_PER_ANSWER = 3
@@ -47,6 +51,12 @@ def log_chat(site_id: str, question: str, answer: str, first_turn: bool, seconds
         "seconds": round(seconds, 1),
         "failed": failed,
     }
+    if db.enabled():
+        try:
+            db.insert("chats", {"site_id": site_id, "ts": entry["ts"], "data": entry})
+            return
+        except httpx.HTTPError:
+            log.exception("Could not store chat in Supabase; writing it to the local file")
     path = store.site_dir(site_id) / "chats.jsonl"
     with _lock, path.open("a") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -54,9 +64,14 @@ def log_chat(site_id: str, question: str, answer: str, first_turn: bool, seconds
 
 def _load(site_id: str) -> list[dict]:
     path = store.site_dir(site_id) / "chats.jsonl"
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line]
+    chats = [json.loads(line) for line in path.read_text().splitlines() if line] if path.exists() else []
+    if db.enabled():
+        try:
+            rows = db.select("chats", {"select": "data", "site_id": f"eq.{site_id}", "order": "ts.asc", "limit": 10000})
+            chats += [row["data"] for row in rows]
+        except httpx.HTTPError:
+            log.exception("Could not load chats from Supabase")
+    return sorted(chats, key=lambda c: c["ts"])
 
 
 def dashboard(site_id: str) -> dict:

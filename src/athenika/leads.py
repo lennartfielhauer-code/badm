@@ -16,24 +16,11 @@ from datetime import datetime, timezone
 
 import httpx
 
-from . import store
+from . import db, store
 
 log = logging.getLogger("uvicorn.error")
 LEADS_FILE = store.DATA_DIR / "leads.jsonl"
 _file_lock = threading.Lock()
-
-
-def _supabase() -> tuple[str, dict] | None:
-    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SERVICE_KEY")
-    if not (url and key):
-        return None
-    headers = {"apikey": key}
-    # Legacy service_role keys are JWTs and also go into Authorization; new "sb_secret_…" keys must not.
-    if not key.startswith("sb_"):
-        headers["Authorization"] = f"Bearer {key}"
-    # Supabase's settings page shows the URL both with and without /rest/v1; accept either.
-    base = url.strip().rstrip("/").removesuffix("/rest/v1")
-    return f"{base}/rest/v1/leads", headers
 
 
 DETAIL_LABELS = {"zip": "PLZ", "owner": "Eigentum", "bill": "Stromkosten/Monat"}
@@ -51,9 +38,8 @@ def save_lead(site_id: str, email: str, page: str, conversation: list[dict], det
         "conversation": conversation,
         "details": details or {},
     }
-    if supabase := _supabase():
-        endpoint, headers = supabase
-        httpx.post(endpoint, headers=headers, json=lead, timeout=15).raise_for_status()
+    if db.enabled():
+        db.insert("leads", lead)
     else:
         with _file_lock:
             LEADS_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -64,11 +50,8 @@ def save_lead(site_id: str, email: str, page: str, conversation: list[dict], det
 
 def list_leads(limit: int = 200) -> list[dict]:
     """Newest first."""
-    if supabase := _supabase():
-        endpoint, headers = supabase
-        resp = httpx.get(endpoint, headers=headers, params={"order": "created.desc", "limit": limit}, timeout=15)
-        resp.raise_for_status()
-        return resp.json()
+    if db.enabled():
+        return db.select("leads", {"order": "created.desc", "limit": limit})
     if not LEADS_FILE.exists():
         return []
     lines = LEADS_FILE.read_text().splitlines()
