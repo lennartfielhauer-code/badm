@@ -31,7 +31,9 @@ def _supabase() -> tuple[str, dict] | None:
     # Legacy service_role keys are JWTs and also go into Authorization; new "sb_secret_…" keys must not.
     if not key.startswith("sb_"):
         headers["Authorization"] = f"Bearer {key}"
-    return f"{url.rstrip('/')}/rest/v1/leads", headers
+    # Supabase's settings page shows the URL both with and without /rest/v1; accept either.
+    base = url.strip().rstrip("/").removesuffix("/rest/v1")
+    return f"{base}/rest/v1/leads", headers
 
 
 DETAIL_LABELS = {"zip": "PLZ", "owner": "Eigentum", "bill": "Stromkosten/Monat"}
