@@ -171,7 +171,11 @@ def create_lead(site_id: str, req: LeadRequest, request: Request, background: Ba
 def get_leads(x_admin_token: str = Header(default="")) -> list[dict]:
     # Without a password anybody could read visitors' e-mail addresses.
     require_admin_set(x_admin_token)
-    return leads.list_leads()
+    try:
+        return leads.list_leads()
+    except httpx.HTTPStatusError as exc:
+        # Shown to the admin only: makes Supabase setup mistakes (wrong key, missing table) visible.
+        raise HTTPException(502, f"Supabase {exc.response.status_code}: {exc.response.text[:300]}") from exc
 
 
 @app.get("/api/dashboard/{site_id}")
