@@ -452,7 +452,7 @@ function showAssistant(siteId) {
   document.querySelectorAll("[data-athenika]").forEach((el) => el.remove());
   const script = document.createElement("script");
   Object.assign(script, { src: `${API}/widget.js`, defer: true });
-  Object.assign(script.dataset, { site: siteId, open: "1" });
+  Object.assign(script.dataset, { site: siteId, open: "1", bottom: "64" });
   document.body.appendChild(script);
 }
 document.getElementById("quick").addEventListener("submit", async (e) => {
@@ -498,8 +498,6 @@ document.getElementById("quick").addEventListener("submit", async (e) => {
     fail("Our demo server didn't respond.");
   }
 });
-  document.getElementById("pilot-email").focus({ preventScroll: true });
-});
 
 // Interest form: submitted to Netlify Forms without leaving the page.
 const form = document.getElementById("interest"), msg = document.getElementById("form-msg");
@@ -525,6 +523,6 @@ form.addEventListener("submit", async (e) => {
 });
 </script>
 <!-- Athenika's own assistant, answering questions about this page. -->
-<script src="https://site-chatbot-4d1l.onrender.com/widget.js" data-site="athenika-netlify-app" defer></script>
+<script src="https://site-chatbot-4d1l.onrender.com/widget.js" data-site="athenika-netlify-app" data-bottom="64" defer></script>
 </body>
 </html>
