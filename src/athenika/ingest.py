@@ -43,11 +43,13 @@ def recrawl(site_id: str, verbose: bool = False) -> str:
     return "updated"
 
 
-def ingest(url: str, max_pages: int = 50, verbose: bool = False) -> str:
+def ingest(url: str, max_pages: int = 50, verbose: bool = False, extra: dict | None = None) -> str:
+    """extra: fields stored in site.json from the start, e.g. {"instant_demo": True} for self-service demos."""
     if "://" not in url:
         url = f"https://{url}"
     site_id = store.site_id_for(url)
     meta = {"id": site_id, "url": url, "status": "crawling", "pages": 0, "updated": time.time(), "max_pages": max_pages}
+    meta.update(extra or {})
     store.save_site(site_id, meta)
 
     def progress(count: int, page_url: str) -> None:

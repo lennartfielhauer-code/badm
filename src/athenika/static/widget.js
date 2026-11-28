@@ -3,6 +3,7 @@
  * Embed: <script src="https://YOUR-SERVER/widget.js" data-site="SITE_ID" defer></script>
  * Optional overrides: data-primary="#ff0066" data-lang="en" data-position="left" data-bottom="80" (px from the bottom edge)
  *   data-privacy="https://…/datenschutz" (link in the privacy notice; by default the page's own privacy link is used)
+ *   data-open="1" (opens the chat right away)
  */
 (function () {
   const script = document.currentScript;
@@ -178,6 +179,7 @@
     } catch (e) {
       return console.warn("[athenika] could not load site config", e);
     }
+    if (!site.theme) return console.warn("[athenika] site not ready:", siteId);
     const theme = Object.assign({}, site.theme || {});
     if (script.dataset.primary) theme.primary = script.dataset.primary;
     const lang = pickLang(theme.lang);
@@ -190,6 +192,7 @@
         : "");
 
     const host = document.createElement("div");
+    host.setAttribute("data-athenika", siteId); // lets a page swap one assistant for another (landing page demos)
     document.body.appendChild(host);
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `
@@ -304,6 +307,7 @@
       if (open) input.focus();
     };
     root.querySelector(".bubble").onclick = () => toggle(panel.hidden);
+    if (script.dataset.open) toggle(true);
     root.querySelector(".close").onclick = () => toggle(false);
 
     form.onsubmit = async (e) => {

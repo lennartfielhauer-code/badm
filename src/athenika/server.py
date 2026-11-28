@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 import re
 import secrets
+import socket
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 import anthropic
 import httpx
@@ -104,6 +107,75 @@ def create_site(
     return {"id": site_id, "status": "crawling"}
 
 
+class DemoRequest(BaseModel):
+    url: str = Field(min_length=4, max_length=300)
+
+
+DEMO_MAX_PAGES = 20
+_demo_crawl = threading.Semaphore(1)  # one self-service crawl at a time on the 512 MB instance
+
+
+def public_http_url(raw: str) -> str | None:
+    """Normalizes a visitor-entered website and rejects anything that isn't a public web host (no SSRF)."""
+    url = raw.strip()
+    if "://" not in url:
+        url = f"https://{url}"
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.port not in (None, 80, 443):
+        return None
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(parsed.hostname, None)}
+    except OSError:
+        return None
+    if not addresses or not all(ipaddress.ip_address(a.split("%")[0]).is_global for a in addresses):
+        return None
+    return f"{parsed.scheme}://{parsed.hostname}"
+
+
+def framable(url: str) -> bool:
+    """Whether the site may be shown in our /demo iframe (no X-Frame-Options or frame-ancestors restriction)."""
+    try:
+        resp = httpx.get(url, headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=10)
+    except httpx.HTTPError:
+        return False
+    csp = resp.headers.get("content-security-policy", "").lower()
+    return "x-frame-options" not in resp.headers and "frame-ancestors" not in csp and resp.status_code < 400
+
+
+def _build_demo(url: str) -> None:
+    try:
+        site_id = ingest(url, DEMO_MAX_PAGES, extra={"instant_demo": True, "lead_form": "energy"})
+        meta = store.load_site(site_id)
+        meta["framable"] = framable(url)
+        if not meta.get("chunks"):
+            meta.update(status="error", error="No readable text found on this website.")
+        store.save_site(site_id, meta)
+    except Exception:
+        log.exception("Instant demo failed for %s", url)
+    finally:
+        _demo_crawl.release()
+
+
+@app.post("/api/demo")
+def create_demo(req: DemoRequest, request: Request, background: BackgroundTasks) -> dict:
+    """Self-service demo from the landing page: crawls a few pages of the visitor's website."""
+    url = public_http_url(req.url)
+    if not url:
+        raise HTTPException(422, "Please enter a valid public website address.")
+    site_id = store.site_id_for(url)
+    existing = store.load_site(site_id)
+    if existing and existing.get("status") in ("ready", "crawling"):
+        return {"id": site_id, "status": existing["status"]}
+    if not _demo_crawl.acquire(blocking=False):
+        raise HTTPException(503, "Another demo is being built right now. Please try again in a minute.")
+    retry = ratelimit.check(("demo_ip_day", client_ip(request)), ("demo_all_day", "all"))
+    if retry is not None:
+        _demo_crawl.release()
+        raise HTTPException(429, "Today's free demos are used up. Leave your details below and we'll build yours.")
+    background.add_task(_build_demo, url)
+    return {"id": site_id, "status": "crawling"}
+
+
 @app.get("/api/sites/{site_id}")
 def get_site(site_id: str) -> dict:
     site = store.load_site(site_id)
@@ -120,7 +192,10 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
     if req.messages[-1].role != "user":
         raise HTTPException(400, "Last message must be from the user")
     ip = client_ip(request)
-    enforce(("chat_ip_minute", ip), ("chat_ip_day", ip), ("chat_site_day", site_id))
+    limits = [("chat_ip_minute", ip), ("chat_ip_day", ip), ("chat_site_day", site_id)]
+    if site.get("instant_demo"):
+        limits.append(("chat_demo_day", site_id))
+    enforce(*limits)
 
     unavailable = RESET + "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
 

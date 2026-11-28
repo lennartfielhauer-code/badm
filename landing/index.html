@@ -52,6 +52,14 @@
     .hero .ctas { display: flex; gap: 10px; flex-wrap: wrap; }
     .hero .note { margin-top: 14px; font-size: 13px; color: var(--faint); }
     .quick { display: flex; gap: 8px; max-width: 480px; }
+    .demo-status { margin-top: 16px; max-width: 480px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 15px; }
+    .demo-status p { margin: 0; color: var(--muted); }
+    .demo-status b { color: var(--text); font-weight: 600; }
+    .demo-status .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .demo-status .btn { padding: 9px 14px; font-size: 14px; }
+    .demo-status.error { border-color: #E8C3BF; }
+    .spinner { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .quick input { flex: 1; min-width: 0; padding: 13px 14px; }
     @media (max-width: 420px) { .quick { flex-direction: column; } }
     @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; gap: 44px; } .hero { padding-top: 44px; } }
@@ -203,9 +211,10 @@
       <p class="lead">Athenika is an assistant for your website. It answers visitors' questions around the clock, using only your own content, and passes buyers straight to your team.</p>
       <form class="quick" id="quick">
         <input name="website" placeholder="yourcompany.com" aria-label="Your website" autocomplete="url" required>
-        <button class="btn" type="submit">Get my free demo</button>
+        <button class="btn" type="submit">Build my demo</button>
       </form>
-      <div class="note">We build it on a copy of your site and email you the link. Free, nothing to install.</div>
+      <div class="note" id="demo-note">Try it on your own website now. Free, reads up to 20 public pages, ready in about two minutes.</div>
+      <div class="demo-status" id="demo-status" role="status" hidden></div>
     </div>
 
     <div>
@@ -423,12 +432,72 @@ function track(e) {
 track("view");
 document.querySelectorAll('a[href="#pilot"]').forEach((a) => a.addEventListener("click", () => track("cta")));
 
-// Hero quick form: carries the website over to the pilot form, so only the email is left to fill in.
-document.getElementById("quick").addEventListener("submit", (e) => {
-  e.preventDefault();
-  track("cta");
-  document.getElementById("pilot-website").value = e.target.website.value.trim();
+// Hero demo form: builds an assistant from the visitor's own website (Athenika API on Render) and swaps it into this page.
+const API = "https://site-chatbot-4d1l.onrender.com";
+const statusBox = document.getElementById("demo-status");
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+function showStatus(html, error = false) {
+  statusBox.hidden = false;
+  statusBox.className = "demo-status" + (error ? " error" : "");
+  statusBox.innerHTML = html;
+}
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function toPilot(website) {
+  document.getElementById("pilot-website").value = website;
   document.getElementById("pilot").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  document.getElementById("pilot-email").focus({ preventScroll: true });
+}
+function showAssistant(siteId) {
+  // Replace Athenika's own assistant with the visitor's, opened right away.
+  document.querySelectorAll("[data-athenika]").forEach((el) => el.remove());
+  const script = document.createElement("script");
+  Object.assign(script, { src: `${API}/widget.js`, defer: true });
+  Object.assign(script.dataset, { site: siteId, open: "1" });
+  document.body.appendChild(script);
+}
+document.getElementById("quick").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target, website = form.website.value.trim();
+  if (!website) return;
+  const button = form.querySelector("button");
+  button.disabled = true;
+  track("demo");
+  showStatus('<p><span class="spinner"></span>Starting…</p>');
+  const slow = setTimeout(() => showStatus('<p><span class="spinner"></span>Waking up our server, this can take up to a minute the first time…</p>'), 6000);
+  const fail = (message) => {
+    showStatus(`<p>${escapeHtml(message)}</p><div class="row"><button class="btn" type="button" id="to-pilot">We'll build it for you instead</button></div>`, true);
+    document.getElementById("to-pilot").onclick = () => toPilot(website);
+    button.disabled = false;
+  };
+  try {
+    const resp = await fetch(`${API}/api/demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: website }) });
+    clearTimeout(slow);
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) return fail(typeof data.detail === "string" ? data.detail : "That didn't work. Please check the address.");
+    for (let i = 0; i < 100; i++) {
+      const site = await fetch(`${API}/api/sites/${data.id}`).then((r) => r.json());
+      if (site.status === "error") return fail("We couldn't read that website automatically (it may block crawlers).");
+      if (site.status === "ready" && (!site.instant_demo || "framable" in site)) {
+        track("demo_ready");
+        const name = (site.theme && site.theme.name) || website;
+        const demoUrl = `${API}/${site.framable ? "demo" : "preview"}/${data.id}`;
+        showStatus(`<p><b>Your assistant for ${escapeHtml(name)} is ready.</b> It answers only from your website. Try it in the chat window, bottom right.</p>
+          <div class="row"><a class="btn" href="${demoUrl}" target="_blank" rel="noopener">See it on your website</a>
+          <button class="btn secondary" type="button" id="to-pilot">Put it on my live site</button></div>`);
+        document.getElementById("to-pilot").onclick = () => toPilot(website);
+        showAssistant(data.id);
+        button.disabled = false;
+        return;
+      }
+      showStatus(`<p><span class="spinner"></span>Reading your website… ${site.pages || 0} pages so far</p>`);
+      await pause(3000);
+    }
+    fail("This is taking longer than expected.");
+  } catch {
+    clearTimeout(slow);
+    fail("Our demo server didn't respond.");
+  }
+});
   document.getElementById("pilot-email").focus({ preventScroll: true });
 });
 
@@ -455,5 +524,7 @@ form.addEventListener("submit", async (e) => {
   }
 });
 </script>
+<!-- Athenika's own assistant, answering questions about this page. -->
+<script src="https://site-chatbot-4d1l.onrender.com/widget.js" data-site="athenika-netlify-app" defer></script>
 </body>
 </html>
