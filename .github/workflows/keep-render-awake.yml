@@ -4,9 +4,9 @@
 # Note: GitHub may delay scheduled runs by several minutes under load.
 name: Keep Render awake
 
+# Replaced by the scheduled Netlify function landing/netlify/functions/keep-awake.mjs (24/7, no GitHub minutes).
+# Kept for manual runs only.
 on:
-  schedule:
-    - cron: "*/14 5-18 * * 1-5"  # UTC
   workflow_dispatch:
 
 jobs:
