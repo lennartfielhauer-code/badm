@@ -79,6 +79,11 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
 - **Wöchentlicher Neu-Crawl**: `.github/workflows/weekly-recrawl.yml` (Mo 06:00 UTC) ruft `athenika recrawl` für alle
   Sites im Repo auf und committet geänderte Daten (Render deployt dann neu). Theme, Fragevorschläge und Einstellungen
   bleiben erhalten; liefert der Crawl weniger als die Hälfte der Seiten (z. B. Cloudflare-Sperre), bleiben die alten Daten.
+- **Sofort-Demo** (`POST /api/demo`, öffentlich): Landing-Page-Besucher geben ihre Website ein, der Server crawlt bis
+  20 Seiten im Hintergrund (`instant_demo: true`, `lead_form: energy`, `framable`). Schutz: nur öffentliche Hosts (kein
+  SSRF), 3 Demos pro IP/Tag, 10 insgesamt/Tag, 1 Crawl gleichzeitig, 12 Chatfragen pro Demo-Site/Tag (Gemini Free
+  Tier). Demo-Sites liegen nur auf Renders flüchtiger Platte. Die Landing Page tauscht danach den eigenen Assistenten
+  gegen den des Besuchers (`data-athenika` am Widget-Host, `data-open="1"`).
 - Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.
@@ -96,7 +101,7 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   `GEMINI_API_KEY`, `ADMIN_TOKEN`.
 - Render-Festplatte wird bei Neustart gelöscht → nur Site-Daten, die im Repo liegen, bleiben. `data/` ist
   in `.gitignore`; dauerhafte Sites per `git add -f data/<site-id>/{site,pages,chunks}.json`
-  (ohne `embeddings.npy`). Aktuell: Imkerei, Sunrun (`sunrun-com`, Demo für die US-Präsentation) und Greenify (`greenifyenergysavers-com`, Demo für einen Interessenten aus der Mail-Kampagne; Farbe/Schrift in `site.json` von Hand korrigiert).
+  (ohne `embeddings.npy`). Aktuell: Imkerei, Sunrun (`sunrun-com`, Demo für die US-Präsentation), Athenika selbst (`athenika-netlify-app`, Assistent auf der Landing Page; Theme von Hand) und Greenify (`greenifyenergysavers-com`, Demo für einen Interessenten aus der Mail-Kampagne; Farbe/Schrift in `site.json` von Hand korrigiert).
 - Schläft nach 15 Min. ohne Besucher. `.github/workflows/keep-render-awake.yml` pingt werktags tagsüber
   (GitHub-Freiminuten für private Repos sind begrenzt). Push von Workflow-Dateien braucht Token-Scope `workflow`.
 - `Dockerfile` existiert für andere Hoster (nicht für Render genutzt). Hugging Face Spaces scheidet aus
