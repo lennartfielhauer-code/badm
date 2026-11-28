@@ -13,3 +13,5 @@ create table if not exists leads (
 alter table leads add column if not exists details jsonb;
 -- No policies: only the server's service key can read or write, never visitors' browsers.
 alter table leads enable row level security;
+-- Newer projects don't expose tables to the API automatically; the server's secret key acts as service_role.
+grant select, insert, update, delete on public.leads to service_role;
