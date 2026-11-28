@@ -1,4 +1,5 @@
 """Command line entry point: `athenika crawl <url>`, `athenika recrawl [site-id …]`, `athenika serve`,
+`athenika dashboard-password <site-id>`,
 `athenika suggest <site-id>` and `athenika test <site-id>`."""
 
 from __future__ import annotations
@@ -16,6 +17,9 @@ def main() -> None:
 
     recrawl_cmd = sub.add_parser("recrawl", help="Refresh crawled sites, keeping theme and settings (weekly job)")
     recrawl_cmd.add_argument("site_ids", nargs="*", help="default: every site in DATA_DIR")
+
+    password_cmd = sub.add_parser("dashboard-password", help="Create a new dashboard password for one customer site")
+    password_cmd.add_argument("site_id")
 
     serve_cmd = sub.add_parser("serve", help="Start the API and widget server")
     serve_cmd.add_argument("--port", type=int, default=8000)
@@ -50,6 +54,20 @@ def main() -> None:
         site_ids = args.site_ids or sorted(p.parent.name for p in DATA_DIR.glob("*/site.json"))
         for site_id in site_ids:
             print(f"{site_id}: {recrawl(site_id, verbose=True)}", flush=True)
+    elif args.command == "dashboard-password":
+        import hashlib
+        import secrets
+
+        from .store import load_site, save_site
+
+        site = load_site(args.site_id)
+        if not site:
+            raise SystemExit(f"Unknown site: {args.site_id}")
+        password = secrets.token_urlsafe(12)
+        # Only the hash goes into site.json (which is committed); the password is shown once.
+        site["dashboard_password_sha256"] = hashlib.sha256(password.encode()).hexdigest()
+        save_site(args.site_id, site)
+        print(password)
     elif args.command == "suggest":
         from .ingest import refresh_suggestions
 

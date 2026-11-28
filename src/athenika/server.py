@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import logging
 import os
@@ -89,6 +90,17 @@ def require_admin_set(token: str) -> None:
     if not ADMIN_TOKEN:
         raise HTTPException(403, "Set ADMIN_TOKEN to use the dashboard")
     require_admin(token)
+
+
+def require_site_access(site: dict, token: str) -> None:
+    """Dashboard and knowledge of one site: the site's own dashboard password (only its SHA-256 is in site.json,
+    see `athenika dashboard-password`) or the admin token."""
+    expected = site.get("dashboard_password_sha256")
+    if expected and token and secrets.compare_digest(hashlib.sha256(token.encode()).hexdigest(), expected):
+        return
+    if expected and not ADMIN_TOKEN:
+        raise HTTPException(401, "Invalid password")
+    require_admin_set(token)
 
 
 def enforce(*buckets: tuple[str, str]) -> None:
@@ -255,10 +267,10 @@ def get_leads(x_admin_token: str = Header(default="")) -> list[dict]:
 
 @app.get("/api/dashboard/{site_id}")
 def get_dashboard(site_id: str, x_admin_token: str = Header(default="")) -> dict:
-    require_admin_set(x_admin_token)
     site = store.load_site(site_id)
     if not site:
         raise HTTPException(404, "Unknown site")
+    require_site_access(site, x_admin_token)
     return {
         "site": {"name": site["theme"].get("name"), "url": site["url"], "theme": site["theme"], "pages": site.get("pages")},
         "stats": analytics.dashboard(site_id),
@@ -269,9 +281,10 @@ def get_dashboard(site_id: str, x_admin_token: str = Header(default="")) -> dict
 
 @app.post("/api/sites/{site_id}/knowledge")
 def add_knowledge(site_id: str, req: KnowledgeRequest, x_admin_token: str = Header(default="")) -> dict:
-    require_admin_set(x_admin_token)
-    if not store.load_site(site_id):
+    site = store.load_site(site_id)
+    if not site:
         raise HTTPException(404, "Unknown site")
+    require_site_access(site, x_admin_token)
     entry = {
         "id": uuid.uuid4().hex[:12],
         "text": req.text.strip(),
@@ -289,9 +302,10 @@ async def upload_knowledge_file(
     site_id: str, request: Request, x_filename: str = Header(default=""), x_admin_token: str = Header(default="")
 ) -> dict:
     """The raw file is the request body and its name is in X-Filename (no multipart dependency needed)."""
-    require_admin_set(x_admin_token)
-    if not store.load_site(site_id):
+    site = store.load_site(site_id)
+    if not site:
         raise HTTPException(404, "Unknown site")
+    require_site_access(site, x_admin_token)
     data = await request.body()
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "File too large (max. 10 MB)")
@@ -317,7 +331,10 @@ async def upload_knowledge_file(
 
 @app.delete("/api/sites/{site_id}/knowledge/{entry_id}")
 def delete_knowledge(site_id: str, entry_id: str, x_admin_token: str = Header(default="")) -> dict:
-    require_admin_set(x_admin_token)
+    site = store.load_site(site_id)
+    if not site:
+        raise HTTPException(404, "Unknown site")
+    require_site_access(site, x_admin_token)
     store.save_knowledge(site_id, [e for e in store.load_knowledge(site_id) if e["id"] != entry_id])
     return {"ok": True}
 

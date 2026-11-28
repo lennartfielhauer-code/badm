@@ -31,5 +31,6 @@
     ]
   },
   "lead_form": "energy",
-  "timezone": "America/Denver"
+  "timezone": "America/Denver",
+  "dashboard_password_sha256": "81c3232d774fe72aaee671d2725954f04c33db1f442239fa8827febc81857680"
 }

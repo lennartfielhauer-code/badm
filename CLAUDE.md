@@ -65,7 +65,9 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   `deploy/supabase.sql` (inkl. `grant … to service_role`, sonst 403). Supabase-Fehler zeigt `GET /api/leads` im Klartext. Benachrichtigung per Mail nur mit
   `RESEND_API_KEY` + `LEAD_NOTIFY_EMAIL` (Test-Absender von Resend schickt nur an die eigene Account-Adresse).
 - **Kunden-Dashboard** `/dashboard/<site-id>` (Englisch, für die Kunden-Demo): Live-Kennzahlen, Gesprächsliste, Leads,
-  Content Gaps, Knowledge Base. Braucht `ADMIN_TOKEN` (ohne gesetztes Token 403). Der Bot hängt `[[GAP]]` an, wenn die
+  Content Gaps, Knowledge Base. Zugang mit `ADMIN_TOKEN` (alle Sites) oder dem eigenen Passwort der Firma:
+  `athenika dashboard-password <site-id>` erzeugt es, nur der SHA-256 steht in `site.json`; Passwörter liegen in
+  `outreach/dashboard-passwords.txt` (gitignored). Das Firmen-Passwort öffnet nie `/api/leads` oder andere Sites. Der Bot hängt `[[GAP]]` an, wenn die
   Website keine Antwort hat (Widget blendet es aus). Knowledge-Einträge (`knowledge.json`) stehen als `<business_info>`
   im Prompt und haben Vorrang vor der Website. Dateien (PDF, DOCX, TXT, MD, CSV, max. 10 MB) werden per
   `POST /api/sites/<id>/knowledge/files` (Rohdaten im Body, Name in `X-Filename`) zu Text (`documents.py`, max.
