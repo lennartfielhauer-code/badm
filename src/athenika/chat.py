@@ -103,6 +103,7 @@ def answer_stream(site_id: str, history: list[dict]) -> Iterator[str]:
         # Include the previous user turn so follow-ups like "and how much does it cost?" still retrieve well.
         prev_user = next((m["content"] for m in reversed(history[:-1]) if m["role"] == "user"), "")
         chunks = store.search(site_id, f"{prev_user} {question}")
+        chunks += [c for c in store.contact_chunks(site_id) if c not in chunks]
         site_context = None
         messages.append({"role": "user", "content": f"{_format_knowledge(site_id)}{_format_context(chunks, pages)}\n\nVisitor question: {question}"})
 

@@ -35,10 +35,13 @@ uv run athenika test <site-id> --server https://site-chatbot-4d1l.onrender.com
 
 `uv` liegt unter `~/Library/Python/3.9/bin` (ggf. zum PATH hinzufügen). System-Python ist nur 3.9.
 Nach Änderungen am Chat `athenika test euphonious-churros-1bbf25-netlify-app` laufen lassen (alle müssen
-bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfragen, daher Pausen dazwischen.
+bestehen). Für große Sites (Suchmodus) zusätzlich `athenika test greenifyenergysavers-com` (13 Fälle, 28.11.2026:
+13/13) – lokal gegen eine Kopie von `data/` testen, sonst landen die Testfragen im echten Dashboard. Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfragen, daher Pausen dazwischen.
 
 ## Wichtige Entscheidungen (nicht zurückbauen ohne Grund)
 
+- **Kontaktseite immer dabei**: Im Suchmodus wird der erste Abschnitt von /contact, /kontakt, /impressum immer mitgeschickt
+  (`store.contact_chunks`); „Where is your office?“ fand die Adresse per Suche sonst nicht.
 - **Kleine Sites komplett in den Prompt** (`FULL_CONTEXT_MAX_CHARS`, Standard 200.000 Zeichen) statt Suche.
   Große Sites: BM25 + optional Embeddings (`fastembed`, Extra `semantic`, ~500 MB RAM).
 - **Gemini** (`LLM_PROVIDER=gemini`): Free Tier erlaubt nur ~5 Anfragen/Minute und **20 Anfragen/Tag pro Modell und Projekt**

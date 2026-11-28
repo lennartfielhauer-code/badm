@@ -128,6 +128,23 @@ def search(site_id: str, query: str, k: int = 8) -> list[dict]:
 _knowledge_cache: dict[str, list[dict]] = {}
 
 
+CONTACT_PAGE_RE = re.compile(r"/(contact|contact-us|kontakt|impressum)/?$", re.I)
+
+
+def contact_chunks(site_id: str, limit: int = 2) -> list[dict]:
+    """The first excerpt of the site's contact pages. Address and phone are asked often but rarely share words with
+    the question ("Where is your office?"), so search alone misses them."""
+    index = _index(site_id)
+    if index is None:
+        return []
+    found, seen = [], set()
+    for chunk in index[2]:
+        if CONTACT_PAGE_RE.search(chunk["url"]) and chunk["url"] not in seen:
+            seen.add(chunk["url"])
+            found.append(chunk)
+    return found[:limit]
+
+
 def load_knowledge(site_id: str) -> list[dict]:
     """Extra facts the business added in the dashboard, beyond what its website says.
 
