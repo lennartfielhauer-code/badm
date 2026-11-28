@@ -474,8 +474,18 @@ document.getElementById("quick").addEventListener("submit", async (e) => {
     clearTimeout(slow);
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) return fail(typeof data.detail === "string" ? data.detail : "That didn't work. Please check the address.");
+    let hiccups = 0;
     for (let i = 0; i < 100; i++) {
-      const site = await fetch(`${API}/api/sites/${data.id}`).then((r) => r.json());
+      let site;
+      try {
+        site = await fetch(`${API}/api/sites/${data.id}`).then((r) => r.json());
+      } catch {
+        // The free server can be briefly unreachable; only give up after several misses.
+        if (++hiccups > 5) throw new Error("unreachable");
+        await pause(5000);
+        continue;
+      }
+      if (!site.status) return fail("Our demo server restarted while reading your site. Please try again.");
       if (site.status === "error") return fail("We couldn't read that website automatically (it may block crawlers).");
       if (site.status === "ready" && (!site.instant_demo || "framable" in site)) {
         track("demo_ready");

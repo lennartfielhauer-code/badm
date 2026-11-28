@@ -8,6 +8,11 @@ services:
     plan: free
     region: frankfurt
     branch: main
+    # Landing page and outreach changes don't touch the server; redeploying would wipe demos built on its disk.
+    buildFilter:
+      ignoredPaths:
+        - landing/**
+        - outreach/**
     # Without the optional "semantic" extra: no embedding model, fits the free plan's 512 MB.
     buildCommand: pip install uv==0.13.5 && uv sync --frozen --no-dev
     startCommand: .venv/bin/uvicorn athenika.server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
