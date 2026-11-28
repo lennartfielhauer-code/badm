@@ -1,0 +1,30 @@
+# Re-crawls the demo sites stored in the repo every Monday, so answers follow changes on the websites.
+# The commit triggers Render's auto-deploy. Sites that can't be reached (bot wall, outage) keep their old data.
+name: Weekly recrawl
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"  # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  recrawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.5"
+      - run: uv sync --frozen --no-dev
+      - name: Recrawl sites tracked in git
+        run: uv run athenika recrawl $(git ls-files 'data/*/site.json' | cut -d/ -f2)
+      - name: Commit changes
+        run: |
+          git config user.name "athenika-bot"
+          git config user.email "athenika-bot@users.noreply.github.com"
+          git add -f $(git ls-files 'data/*/site.json' | cut -d/ -f2 | sed 's|.*|data/&/site.json data/&/pages.json data/&/chunks.json|')
+          git diff --cached --quiet || (git commit -m "Weekly recrawl" && git push)

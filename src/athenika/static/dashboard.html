@@ -43,13 +43,14 @@
     .panel-head span { color: var(--muted); font-size: 13px; }
     .panel-body { padding: 16px 18px; }
 
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
     .kpi { padding: 16px 18px; border-left: 1px solid var(--line-soft); }
-    .kpi:first-child { border-left: 0; }
+    .kpi:nth-child(3n+1) { border-left: 0; }
+    .kpi:nth-child(n+4) { border-top: 1px solid var(--line-soft); }
     .kpi .label { color: var(--muted); font-size: 13px; }
     .kpi .num { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 2px; }
     .kpi .hint { color: var(--faint); font-size: 12px; }
-    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(3) { border-left: 0; } .kpi:nth-child(n+3) { border-top: 1px solid var(--line-soft); } }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(n) { border-left: 1px solid var(--line-soft); } .kpi:nth-child(odd) { border-left: 0; } .kpi:nth-child(n+3) { border-top: 1px solid var(--line-soft); } }
 
     .chart { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--line); }
     .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
@@ -147,6 +148,8 @@
       <div class="kpi"><div class="label">Leads</div><div class="num" id="k-leads">0</div><div class="hint" id="k-rate">0% conversion</div></div>
       <div class="kpi"><div class="label">Median response</div><div class="num" id="k-time">–</div><div class="hint">seconds</div></div>
       <div class="kpi"><div class="label">Content gaps</div><div class="num" id="k-gaps">0</div><div class="hint">questions without an answer</div></div>
+      <div class="kpi"><div class="label">Answered after hours</div><div class="num" id="k-after">0</div><div class="hint" id="k-after-hint">evenings and weekends</div></div>
+      <div class="kpi"><div class="label">Team time saved</div><div class="num" id="k-saved">0</div><div class="hint" id="k-saved-hint">estimate</div></div>
     </section>
 
     <section class="panel" style="margin-top:16px">
@@ -263,6 +266,10 @@ function render({ site, stats, knowledge }) {
   $("k-rate").textContent = `${Math.round(stats.lead_rate * 100)}% conversion`;
   $("k-time").textContent = ok.length ? median(ok.map((c) => c.seconds)).toFixed(1) : "–";
   $("k-gaps").textContent = stats.unanswered;
+  $("k-after").textContent = stats.after_hours;
+  $("k-after-hint").textContent = stats.answered ? `${Math.round((stats.after_hours / stats.answered) * 100)}% of answers · outside Mon–Fri 8–18` : "outside Mon–Fri 8–18";
+  $("k-saved").textContent = stats.minutes_saved >= 60 ? `${(stats.minutes_saved / 60).toFixed(1)} h` : `${stats.minutes_saved} min`;
+  $("k-saved-hint").textContent = `≈${stats.minutes_per_answer} min per answered question`;
 
   const max = Math.max(1, ...stats.hourly);
   setHTML($("chart"), stats.hourly.map((n, i) => {
@@ -285,7 +292,8 @@ function render({ site, stats, knowledge }) {
   $("lead-count").textContent = stats.leads ? plural(stats.leads, "lead") : "";
   setHTML($("leads"), stats.recent_leads.length ? stats.recent_leads.map((l) => {
     const first = (l.conversation.find((m) => m.role === "user") || {}).content || "";
-    return `<div class="list-row"><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${first ? `<div class="sub">${esc(first)}</div>` : ""}</div>
+    const details = Object.entries(l.details || {}).map(([k, v]) => `${{ zip: "ZIP", owner: "Home", bill: "Bill" }[k] || k}: ${v}`).join(" · ");
+    return `<div class="list-row"><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${details ? `<div class="sub">${esc(details)}</div>` : ""}${first ? `<div class="sub">${esc(first)}</div>` : ""}</div>
       <span class="count">${new Date(l.created).toLocaleDateString([], { month: "short", day: "numeric" })}</span></div>`;
   }).join("") : `<div class="empty">No leads yet.</div>`);
 

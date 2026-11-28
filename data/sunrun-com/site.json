@@ -29,5 +29,7 @@
       "How much can I save with solar?",
       "How much does Sunrun Pro Monitoring cost?"
     ]
-  }
+  },
+  "lead_form": "energy",
+  "timezone": "America/Los_Angeles"
 }

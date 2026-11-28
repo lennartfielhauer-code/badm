@@ -28,6 +28,10 @@
       leadSubmit: "Absenden",
       leadThanks: (name, email) => `Danke! ${name} meldet sich bei dir unter ${email}.`,
       leadInvalid: "Bitte gib eine gültige E-Mail-Adresse ein und bestätige die Einwilligung.",
+      leadDetails: "Optional, damit sich das Team besser vorbereiten kann:",
+      leadZip: "Postleitzahl",
+      leadOwner: ["Bist du Eigentümer:in?", "Ja, Eigentum", "Nein, zur Miete"],
+      leadBill: ["Stromkosten pro Monat", "Unter 75 €", "75–150 €", "150–250 €", "Über 250 €"],
     },
     en: {
       greeting: "Hi! 👋 How can I help? Ask me anything about this website.",
@@ -46,6 +50,10 @@
       leadSubmit: "Send",
       leadThanks: (name, email) => `Thank you! ${name} will contact you at ${email}.`,
       leadInvalid: "Please enter a valid e-mail address and confirm your consent.",
+      leadDetails: "Optional, helps the team prepare:",
+      leadZip: "ZIP code",
+      leadOwner: ["Do you own the home?", "Yes, I own it", "No, I rent"],
+      leadBill: ["Monthly electric bill", "Under $100", "$100–200", "$200–300", "Over $300"],
     },
   };
 
@@ -139,7 +147,11 @@
       .lead { background: #fff; border: 1px solid ${t.primary}; border-radius: 14px; padding: 12px 13px; align-self: stretch;
         display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
       .lead p { margin: 0; }
-      .lead input[type=email] { border-radius: 10px; }
+      .lead input[type=email], .lead input[name=zip] { border-radius: 10px; }
+      .lead .details { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #555; }
+      .lead .details div { display: flex; flex-direction: column; gap: 6px; }
+      .lead select { flex: 1; min-width: 0; border: 1px solid #ddd; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px;
+        color: #1f2328; background: #fff; }
       .lead label { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #555; line-height: 1.35; }
       .lead label input { flex: none; width: auto; margin: 2px 0 0; padding: 0; accent-color: ${t.primary}; }
       .lead button { align-self: flex-start; border: 0; border-radius: 999px; padding: 9px 16px; background: ${t.primary};
@@ -214,12 +226,19 @@
       card.innerHTML = `
         <p>${escapeHtml(t.leadText(siteName))}</p>
         <input type="email" required maxlength="254" placeholder="${t.leadEmail}" aria-label="E-Mail" autocomplete="email">
+        ${site.lead_form === "energy" ? `<div class="details">${escapeHtml(t.leadDetails)}
+          <input name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="${t.leadZip}" aria-label="${t.leadZip}">
+          <div>${[["owner", t.leadOwner], ["bill", t.leadBill]].map(([name, [label, ...options]]) =>
+            `<select name="${name}" aria-label="${escapeHtml(label)}"><option value="">${escapeHtml(label)}</option>${
+              options.map((o) => `<option>${escapeHtml(o)}</option>`).join("")}</select>`).join("")}</div>
+        </div>` : ""}
         <label><input type="checkbox" required><span>${escapeHtml(t.leadConsent)}${
           /^https?:/.test(privacyUrl) ? ` <a href="${escapeHtml(privacyUrl)}" target="_blank" rel="noopener">${t.privacyLink}</a>` : ""
         }</span></label>
         <div class="err" hidden></div>
         <button type="submit">${t.leadSubmit}</button>`;
-      const [email, consent] = card.querySelectorAll("input");
+      const email = card.querySelector("input[type=email]");
+      const consent = card.querySelector("input[type=checkbox]");
       const err = card.querySelector(".err");
       const btn = card.querySelector("button");
       card.onsubmit = async (e) => {
@@ -230,11 +249,13 @@
           return;
         }
         btn.disabled = true;
+        const details = {};
+        for (const el of card.querySelectorAll(".details [name]")) if (el.value.trim()) details[el.name] = el.value.trim();
         try {
           const resp = await fetch(`${apiBase}/api/leads/${siteId}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email.value.trim(), consent: true, page: location.href, messages: history.slice(-20) }),
+            body: JSON.stringify({ email: email.value.trim(), consent: true, page: location.href, messages: history.slice(-20), details }),
           });
           if (resp.status === 422) throw new Error("invalid");
           if (resp.status === 429) throw new Error("rate");

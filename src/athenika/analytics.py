@@ -11,12 +11,28 @@ import re
 import threading
 import time
 from collections import Counter
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from . import leads, store
 from .chat import GAP_MARKER, LEAD_MARKER
 
 _lock = threading.Lock()
 GERMAN_RE = re.compile(r"\b(und|nicht|ich|wir|ist|der|die|das|kann|für)\b", re.IGNORECASE)
+# Assumption shown in the dashboard: an answered question saves the team one short call or e-mail.
+MINUTES_PER_ANSWER = 3
+OPENING_HOURS = range(8, 18)  # Mon–Fri, in the site's time zone
+
+
+def _timezone(site: dict) -> ZoneInfo:
+    """site.json may set "timezone"; otherwise a guess from the site language."""
+    default = "Europe/Berlin" if site.get("theme", {}).get("lang") == "de" else "America/New_York"
+    return ZoneInfo(site.get("timezone") or default)
+
+
+def _after_hours(ts: float, tz: ZoneInfo) -> bool:
+    local = datetime.fromtimestamp(ts, tz)
+    return local.weekday() >= 5 or local.hour not in OPENING_HOURS
 
 
 def log_chat(site_id: str, question: str, answer: str, first_turn: bool, seconds: float, failed: bool) -> None:
@@ -61,7 +77,14 @@ def dashboard(site_id: str) -> dict:
     for c in chats:
         phrasing.setdefault(key(c["question"]), c["question"].strip())
     top = Counter(key(c["question"]) for c in chats).most_common(6)
+    answered = [c for c in ok if not c["unanswered"]]
+    tz = _timezone(store.load_site(site_id) or {})
     return {
+        "answered": len(answered),
+        "after_hours": sum(_after_hours(c["ts"], tz) for c in answered),
+        "minutes_saved": len(answered) * MINUTES_PER_ANSWER,
+        "minutes_per_answer": MINUTES_PER_ANSWER,
+        "timezone": str(tz),
         "conversations": conversations,
         "questions": len(chats),
         "leads": len(site_leads),
@@ -75,7 +98,8 @@ def dashboard(site_id: str) -> dict:
         # Asked twice is still one gap.
         "unanswered_questions": list(dict.fromkeys(c["question"].strip() for c in reversed(ok) if c["unanswered"]))[:10],
         "recent_leads": [
-            {"email": lead["email"], "created": lead["created"], "conversation": lead.get("conversation", [])}
+            {"email": lead["email"], "created": lead["created"], "conversation": lead.get("conversation", []),
+             "details": lead.get("details") or {}}
             for lead in site_leads[:10]
         ],
     }

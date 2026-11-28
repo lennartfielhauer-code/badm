@@ -1,4 +1,5 @@
-"""Command line entry point: `athenika crawl <url>`, `athenika serve`, `athenika suggest <site-id>` and `athenika test <site-id>`."""
+"""Command line entry point: `athenika crawl <url>`, `athenika recrawl [site-id …]`, `athenika serve`,
+`athenika suggest <site-id>` and `athenika test <site-id>`."""
 
 from __future__ import annotations
 
@@ -12,6 +13,9 @@ def main() -> None:
     crawl_cmd = sub.add_parser("crawl", help="Crawl a website and build its chatbot")
     crawl_cmd.add_argument("url")
     crawl_cmd.add_argument("--max-pages", type=int, default=50)
+
+    recrawl_cmd = sub.add_parser("recrawl", help="Refresh crawled sites, keeping theme and settings (weekly job)")
+    recrawl_cmd.add_argument("site_ids", nargs="*", help="default: every site in DATA_DIR")
 
     serve_cmd = sub.add_parser("serve", help="Start the API and widget server")
     serve_cmd.add_argument("--port", type=int, default=8000)
@@ -39,6 +43,13 @@ def main() -> None:
         print(f"Theme: {site['theme']}")
         print(f'\nEmbed snippet:\n<script src="http://localhost:8000/widget.js" data-site="{site_id}" defer></script>')
         print(f"Preview: http://localhost:8000/preview/{site_id}")
+    elif args.command == "recrawl":
+        from .ingest import recrawl
+        from .store import DATA_DIR
+
+        site_ids = args.site_ids or sorted(p.parent.name for p in DATA_DIR.glob("*/site.json"))
+        for site_id in site_ids:
+            print(f"{site_id}: {recrawl(site_id, verbose=True)}", flush=True)
     elif args.command == "suggest":
         from .ingest import refresh_suggestions
 

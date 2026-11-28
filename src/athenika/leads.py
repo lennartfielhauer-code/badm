@@ -30,7 +30,10 @@ def _supabase() -> tuple[str, dict] | None:
     return f"{url.rstrip('/')}/rest/v1/leads", {"apikey": key, "Authorization": f"Bearer {key}"}
 
 
-def save_lead(site_id: str, email: str, page: str, conversation: list[dict]) -> dict:
+DETAIL_LABELS = {"zip": "PLZ", "owner": "Eigentum", "bill": "Stromkosten/Monat"}
+
+
+def save_lead(site_id: str, email: str, page: str, conversation: list[dict], details: dict | None = None) -> dict:
     site = store.load_site(site_id) or {}
     lead = {
         "id": str(uuid.uuid4()),
@@ -40,6 +43,7 @@ def save_lead(site_id: str, email: str, page: str, conversation: list[dict]) -> 
         "page": page,
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "conversation": conversation,
+        "details": details or {},
     }
     if supabase := _supabase():
         endpoint, headers = supabase
@@ -76,7 +80,9 @@ def notify(lead: dict) -> None:
     )
     text = (
         f"Neue Kontaktanfrage über den Chat auf {lead['site_name']}\n\n"
-        f"E-Mail: {lead['email']}\nSeite: {lead['page']}\nZeit: {lead['created']}\n\n"
+        f"E-Mail: {lead['email']}\n"
+        + "".join(f"{DETAIL_LABELS.get(k, k)}: {v}\n" for k, v in (lead.get("details") or {}).items())
+        + f"Seite: {lead['page']}\nZeit: {lead['created']}\n\n"
         f"Chatverlauf:\n\n{transcript}\n"
     )
     try:

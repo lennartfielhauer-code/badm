@@ -6,7 +6,10 @@ create table if not exists leads (
   email text not null,
   page text,
   created timestamptz not null default now(),
-  conversation jsonb
+  conversation jsonb,
+  details jsonb
 );
+-- For tables created before lead details existed.
+alter table leads add column if not exists details jsonb;
 -- No policies: only the server's service key can read or write, never visitors' browsers.
 alter table leads enable row level security;

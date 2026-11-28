@@ -69,6 +69,15 @@ bestehen). Fälle: Frage + Regexe in `must` / `must_not`. Kostet ~10 Gemini-Anfr
   im Prompt und haben Vorrang vor der Website. Dateien (PDF, DOCX, TXT, MD, CSV, max. 10 MB) werden per
   `POST /api/sites/<id>/knowledge/files` (Rohdaten im Body, Name in `X-Filename`) zu Text (`documents.py`, max.
   50.000 Zeichen pro Datei) und landen komplett im Prompt; bei vielen großen Dateien wäre Suche statt Volltext nötig. Chat-Log und Knowledge liegen auf Render nur auf der flüchtigen Platte.
+- **Qualifizierte Leads**: `"lead_form": "energy"` in `site.json` zeigt im Kontaktformular optional PLZ, Eigentum und
+  Stromkosten (`details` am Lead, auch in Mail und Dashboard). Aktiv für Greenify und Sunrun. Supabase-Tabelle braucht
+  die Spalte `details` (steht in `deploy/supabase.sql`).
+- **Nutzen im Dashboard**: „Answered after hours“ (außerhalb Mo–Fr 8–18 Uhr in der Zeitzone der Site; `"timezone"` in
+  `site.json`, sonst Berlin für deutsche, New York für englische Sites) und „Team time saved“ (3 Min. pro beantworteter
+  Frage, `MINUTES_PER_ANSWER` in `analytics.py`; im Report als Annahme kennzeichnen).
+- **Wöchentlicher Neu-Crawl**: `.github/workflows/weekly-recrawl.yml` (Mo 06:00 UTC) ruft `athenika recrawl` für alle
+  Sites im Repo auf und committet geänderte Daten (Render deployt dann neu). Theme, Fragevorschläge und Einstellungen
+  bleiben erhalten; liefert der Crawl weniger als die Hälfte der Seiten (z. B. Cloudflare-Sperre), bleiben die alten Daten.
 - Widget-Optionen: `data-site`, `data-primary`, `data-lang`, `data-position="left"`, `data-bottom="80"`,
   `data-privacy="<URL>"`. Der Datenschutz-Hinweis im Widget nennt den KI-Anbieter (`llm_provider` aus
   `/api/sites/<id>`) und verlinkt sonst automatisch den ersten Datenschutz-Link der Seite.

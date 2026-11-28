@@ -56,6 +56,11 @@ class LeadRequest(BaseModel):
     consent: bool
     page: str = Field(default="", max_length=500)
     messages: list[Message] = Field(default=[], max_length=20)
+    # Optional answers from the energy lead form (site.json "lead_form": "energy"): zip, owner, bill.
+    details: dict[str, str] = Field(default={}, max_length=5)
+
+
+LEAD_DETAILS = ("zip", "owner", "bill")
 
 
 class KnowledgeRequest(BaseModel):
@@ -156,7 +161,8 @@ def create_lead(site_id: str, req: LeadRequest, request: Request, background: Ba
     if not req.consent:
         raise HTTPException(422, "Consent required")
     enforce(("lead_ip_hour", client_ip(request)))
-    lead = leads.save_lead(site_id, email, req.page, [m.model_dump() for m in req.messages])
+    details = {k: v.strip()[:40] for k, v in req.details.items() if k in LEAD_DETAILS and v.strip()}
+    lead = leads.save_lead(site_id, email, req.page, [m.model_dump() for m in req.messages], details)
     background.add_task(leads.notify, lead)
     return {"ok": True}
 

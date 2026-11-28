@@ -1,33 +1,35 @@
 {
- "id": "greenifyenergysavers-com",
- "url": "https://greenifyenergysavers.com",
- "status": "ready",
- "pages": 60,
- "updated": 1795101115.454277,
- "theme": {
-  "primary": "#2c65af",
-  "text_on_primary": "#ffffff",
-  "font": "Montserrat, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-  "radius": "12px",
-  "logo": "https://i0.wp.com/greenifyenergysavers.com/wp-content/uploads/2023/12/Greenify_Logo-1.png?fit=1127%2C318&ssl=1",
-  "name": "Greenify Energy Savers",
-  "lang": "en"
- },
- "chunks": 302,
- "blocked_by_robots": 0,
- "crawl_delay": 5.0,
- "suggestions": {
-  "de": [
-   "Welche Rabatte gibt es auf Solar und Batterien?",
-   "Welche Dienstleistungen bietet Greenify an?",
-   "Wie berechne ich ein Angebot für mein Haus?",
-   "Wie erreiche ich Greenify telefonisch?"
-  ],
-  "en": [
-   "What solar and battery discounts are available?",
-   "What services does Greenify offer?",
-   "How can I get a quote for my home?",
-   "How do I reach Greenify by phone?"
-  ]
- }
+  "id": "greenifyenergysavers-com",
+  "url": "https://greenifyenergysavers.com",
+  "status": "ready",
+  "pages": 60,
+  "updated": 1795101115.454277,
+  "theme": {
+    "primary": "#2c65af",
+    "text_on_primary": "#ffffff",
+    "font": "Montserrat, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "radius": "12px",
+    "logo": "https://i0.wp.com/greenifyenergysavers.com/wp-content/uploads/2023/12/Greenify_Logo-1.png?fit=1127%2C318&ssl=1",
+    "name": "Greenify Energy Savers",
+    "lang": "en"
+  },
+  "chunks": 302,
+  "blocked_by_robots": 0,
+  "crawl_delay": 5.0,
+  "suggestions": {
+    "de": [
+      "Welche Rabatte gibt es auf Solar und Batterien?",
+      "Welche Dienstleistungen bietet Greenify an?",
+      "Wie berechne ich ein Angebot für mein Haus?",
+      "Wie erreiche ich Greenify telefonisch?"
+    ],
+    "en": [
+      "What solar and battery discounts are available?",
+      "What services does Greenify offer?",
+      "How can I get a quote for my home?",
+      "How do I reach Greenify by phone?"
+    ]
+  },
+  "lead_form": "energy",
+  "timezone": "America/Denver"
 }
