@@ -65,8 +65,9 @@ bestehen). Für große Sites (Suchmodus) zusätzlich `athenika test greenifyener
   mit Einwilligung → `POST /api/leads/<id>`. Ansicht im Admin-Panel („Anfragen anzeigen“, `GET /api/leads`, nur mit
   `ADMIN_TOKEN`). Supabase ist seit 28.11.2026 auf Render eingerichtet (Leads bleiben dauerhaft). Ohne `SUPABASE_URL`/
   `SUPABASE_SERVICE_KEY` landen Anfragen in einer Datei, die bei jedem Neustart verloren geht. Tabelle anlegen:
-  `deploy/supabase.sql` (inkl. `grant … to service_role`, sonst 403). Supabase-Fehler zeigt `GET /api/leads` im Klartext. Benachrichtigung per Mail nur mit
-  `RESEND_API_KEY` + `LEAD_NOTIFY_EMAIL` (Test-Absender von Resend schickt nur an die eigene Account-Adresse).
+  `deploy/supabase.sql` (inkl. `grant … to service_role`, sonst 403). Supabase-Fehler zeigt `GET /api/leads` im Klartext. Benachrichtigung per Mail via Resend
+  (`RESEND_API_KEY` + `LEAD_NOTIFY_EMAIL`, seit 28.11.2026 auf Render aktiv, getestet). Der Test-Absender von Resend schickt nur an
+  die eigene Account-Adresse; Mails direkt an Kunden brauchen eine verifizierte eigene Domain.
 - **Kunden-Dashboard** `/dashboard/<site-id>` (Englisch, für die Kunden-Demo): Live-Kennzahlen, Gesprächsliste, Leads,
   Content Gaps, Knowledge Base. Zugang mit `ADMIN_TOKEN` (alle Sites) oder dem eigenen Passwort der Firma:
   `athenika dashboard-password <site-id>` erzeugt es, nur der SHA-256 steht in `site.json`; Passwörter liegen in
