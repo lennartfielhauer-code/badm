@@ -27,7 +27,11 @@ def _supabase() -> tuple[str, dict] | None:
     url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SERVICE_KEY")
     if not (url and key):
         return None
-    return f"{url.rstrip('/')}/rest/v1/leads", {"apikey": key, "Authorization": f"Bearer {key}"}
+    headers = {"apikey": key}
+    # Legacy service_role keys are JWTs and also go into Authorization; new "sb_secret_…" keys must not.
+    if not key.startswith("sb_"):
+        headers["Authorization"] = f"Bearer {key}"
+    return f"{url.rstrip('/')}/rest/v1/leads", headers
 
 
 DETAIL_LABELS = {"zip": "PLZ", "owner": "Eigentum", "bill": "Stromkosten/Monat"}
