@@ -25,7 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import analytics, documents, leads, ratelimit, store
+from . import analytics, answer_cache, documents, leads, ratelimit, store
 from .chat import PROVIDER_LABEL, RESET, answer_stream
 from .crawler import USER_AGENT
 from .ingest import ingest
@@ -60,11 +60,17 @@ class LeadRequest(BaseModel):
     consent: bool
     page: str = Field(default="", max_length=500)
     messages: list[Message] = Field(default=[], max_length=20)
-    # Optional answers from the energy lead form (site.json "lead_form": "energy"): zip, owner, bill.
+    # Optional answers from the energy lead form (site.json "lead_form": "energy"): zip, phone, owner, bill.
     details: dict[str, str] = Field(default={}, max_length=5)
 
 
-LEAD_DETAILS = ("zip", "owner", "bill")
+LEAD_DETAILS = ("zip", "phone", "owner", "bill")
+
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(max_length=2000)
+    answer: str = Field(default="", max_length=4000)
+    helpful: bool
 
 
 class KnowledgeRequest(BaseModel):
@@ -204,9 +210,14 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
     if req.messages[-1].role != "user":
         raise HTTPException(400, "Last message must be from the user")
     ip = client_ip(request)
-    limits = [("chat_ip_minute", ip), ("chat_ip_day", ip), ("chat_site_day", site_id)]
-    if site.get("instant_demo"):
-        limits.append(("chat_demo_day", site_id))
+    question = req.messages[-1].content
+    # A suggestion chip as the first question: its answer is reused and costs no Gemini request.
+    cached = answer_cache.get(site, question) if len(req.messages) == 1 else None
+    limits = [("chat_ip_minute", ip)]
+    if cached is None:
+        limits += [("chat_ip_day", ip), ("chat_site_day", site_id)]
+        if site.get("instant_demo"):
+            limits.append(("chat_demo_day", site_id))
     enforce(*limits)
 
     unavailable = RESET + "⚠️ Der Assistent ist gerade nicht erreichbar. / The assistant is currently unavailable."
@@ -215,7 +226,8 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
         started, parts, failed = time.time(), [], False
         # Errors may happen mid-answer; RESET makes the widget replace the partial text with the notice.
         try:
-            for part in answer_stream(site_id, [m.model_dump() for m in req.messages]):
+            stream = [cached] if cached is not None else answer_stream(site_id, [m.model_dump() for m in req.messages])
+            for part in stream:
                 parts.append(part)
                 yield part
         except anthropic.APIError as exc:
@@ -229,8 +241,10 @@ def chat(site_id: str, req: ChatRequest, request: Request) -> StreamingResponse:
             yield unavailable
         answer = "".join(parts).rsplit(RESET, 1)[-1]
         first_turn = not any(m.role == "assistant" for m in req.messages)
+        if cached is None and not failed and len(req.messages) == 1:
+            answer_cache.put(site, question, answer)
         try:
-            analytics.log_chat(site_id, req.messages[-1].content, answer, first_turn, time.time() - started, failed)
+            analytics.log_chat(site_id, question, answer, first_turn, time.time() - started, failed)
         except OSError:
             log.exception("Could not log chat")
 
@@ -251,6 +265,16 @@ def create_lead(site_id: str, req: LeadRequest, request: Request, background: Ba
     details = {k: v.strip()[:40] for k, v in req.details.items() if k in LEAD_DETAILS and v.strip()}
     lead = leads.save_lead(site_id, email, req.page, [m.model_dump() for m in req.messages], details)
     background.add_task(leads.notify, lead)
+    return {"ok": True}
+
+
+@app.post("/api/feedback/{site_id}")
+def create_feedback(site_id: str, req: FeedbackRequest, request: Request) -> dict:
+    """Thumbs up/down under an answer in the widget."""
+    if not store.load_site(site_id):
+        raise HTTPException(404, "Unknown site")
+    enforce(("feedback_ip_hour", client_ip(request)))
+    analytics.log_feedback(site_id, req.question, req.answer, req.helpful)
     return {"ok": True}
 
 

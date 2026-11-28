@@ -23,6 +23,8 @@
       powered: "KI-Assistent von Athenika · Antworten können Fehler enthalten",
       privacy: (provider) => `Deine Fragen werden zur Beantwortung an ${provider} übermittelt. Bitte gib keine persönlichen Daten ein.`,
       privacyLink: "Datenschutz",
+      helpful: "Hilfreich",
+      notHelpful: "Nicht hilfreich",
       leadText: (name) => `Hinterlass deine E-Mail-Adresse, dann meldet sich ${name} bei dir.`,
       leadEmail: "deine@email.de",
       leadConsent: "Ich bin einverstanden, dass meine E-Mail-Adresse und dieser Chatverlauf gespeichert und für die Kontaktaufnahme genutzt werden.",
@@ -31,6 +33,7 @@
       leadInvalid: "Bitte gib eine gültige E-Mail-Adresse ein und bestätige die Einwilligung.",
       leadDetails: "Optional, damit sich das Team besser vorbereiten kann:",
       leadZip: "Postleitzahl",
+      leadPhone: "Telefon (für einen Rückruf)",
       leadOwner: ["Bist du Eigentümer:in?", "Ja, Eigentum", "Nein, zur Miete"],
       leadBill: ["Stromkosten pro Monat", "Unter 75 €", "75–150 €", "150–250 €", "Über 250 €"],
     },
@@ -45,6 +48,8 @@
       powered: "AI assistant by Athenika · answers may contain mistakes",
       privacy: (provider) => `Your questions are sent to ${provider} to generate answers. Please don't enter personal data.`,
       privacyLink: "Privacy policy",
+      helpful: "Helpful",
+      notHelpful: "Not helpful",
       leadText: (name) => `Leave your e-mail address and ${name} will get back to you.`,
       leadEmail: "you@example.com",
       leadConsent: "I agree that my e-mail address and this chat are stored and used to contact me.",
@@ -53,6 +58,7 @@
       leadInvalid: "Please enter a valid e-mail address and confirm your consent.",
       leadDetails: "Optional, helps the team prepare:",
       leadZip: "ZIP code",
+      leadPhone: "Phone (for a call back)",
       leadOwner: ["Do you own the home?", "Yes, I own it", "No, I rent"],
       leadBill: ["Monthly electric bill", "Under $100", "$100–200", "$200–300", "Over $300"],
     },
@@ -148,7 +154,7 @@
       .lead { background: #fff; border: 1px solid ${t.primary}; border-radius: 14px; padding: 12px 13px; align-self: stretch;
         display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
       .lead p { margin: 0; }
-      .lead input[type=email], .lead input[name=zip] { border-radius: 10px; }
+      .lead input[type=email], .lead input[name=zip], .lead input[name=phone] { border-radius: 10px; }
       .lead .details { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #555; }
       .lead .details div { display: flex; flex-direction: column; gap: 6px; }
       .lead select { flex: 1; min-width: 0; border: 1px solid #ddd; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px;
@@ -160,6 +166,11 @@
       .lead button:disabled { opacity: .5; cursor: default; }
       .lead a { color: inherit; }
       .lead .err { color: #b42318; font-size: 12px; }
+      .rate { display: flex; gap: 2px; margin-top: -6px; align-self: flex-start; }
+      .rate button { border: 0; background: none; padding: 4px; border-radius: 6px; color: #9a9a9a; cursor: pointer; line-height: 0; }
+      .rate button:hover { color: #555; background: #ececee; }
+      .rate button[aria-pressed=true] { color: ${t.primary}; }
+      .rate svg { width: 15px; height: 15px; }
       .foot { font-size: 11px; line-height: 1.35; color: #888; text-align: center; padding: 0 12px 8px; background: #fff; }
       .foot p { margin: 0; } .foot p + p { margin-top: 2px; }
       .foot a { color: inherit; }
@@ -231,6 +242,7 @@
         <input type="email" required maxlength="254" placeholder="${t.leadEmail}" aria-label="E-Mail" autocomplete="email">
         ${site.lead_form === "energy" ? `<div class="details">${escapeHtml(t.leadDetails)}
           <input name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="${t.leadZip}" aria-label="${t.leadZip}">
+          <input name="phone" type="tel" maxlength="25" autocomplete="tel" placeholder="${t.leadPhone}" aria-label="${t.leadPhone}">
           <div>${[["owner", t.leadOwner], ["bill", t.leadBill]].map(([name, [label, ...options]]) =>
             `<select name="${name}" aria-label="${escapeHtml(label)}"><option value="">${escapeHtml(label)}</option>${
               options.map((o) => `<option>${escapeHtml(o)}</option>`).join("")}</select>`).join("")}</div>
@@ -272,6 +284,32 @@
       };
       msgs.appendChild(card);
       msgs.scrollTop = Math.min(msgs.scrollHeight, card.offsetTop - msgs.offsetTop - 12);
+    }
+
+    const THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"/></svg>';
+    // Thumbs up/down under a finished answer; clicking the other thumb changes the rating.
+    function addRating(question, answer) {
+      const row = document.createElement("div");
+      row.className = "rate";
+      for (const helpful of [true, false]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", helpful ? t.helpful : t.notHelpful);
+        b.setAttribute("aria-pressed", "false");
+        b.innerHTML = THUMB;
+        if (!helpful) b.firstChild.style.transform = "rotate(180deg)";
+        b.onclick = () => {
+          if (b.getAttribute("aria-pressed") === "true") return;
+          for (const other of row.children) other.setAttribute("aria-pressed", String(other === b));
+          fetch(`${apiBase}/api/feedback/${siteId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, answer: stripLead(answer).slice(0, 4000), helpful }),
+          }).catch(() => {});
+        };
+        row.appendChild(b);
+      }
+      msgs.appendChild(row);
     }
 
     function addMessage(role, text) {
@@ -349,6 +387,8 @@
         }
         // Keep the marker in the history so the model knows it already made the offer.
         history.push({ role: "assistant", content: answer });
+        // No rating for the server's "assistant unavailable" notice.
+        if (!answer.startsWith("\u26a0\ufe0f")) addRating(question, answer);
         if (answer.includes(LEAD) && !leadShown) showLeadForm();
       } catch (err) {
         bot.innerHTML = renderMarkdown(err.message === "rate" ? t.rateLimited : t.error);

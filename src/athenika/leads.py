@@ -23,7 +23,18 @@ LEADS_FILE = store.DATA_DIR / "leads.jsonl"
 _file_lock = threading.Lock()
 
 
-DETAIL_LABELS = {"zip": "PLZ", "owner": "Eigentum", "bill": "Stromkosten/Monat"}
+DETAIL_LABELS = {"zip": "PLZ", "phone": "Telefon", "owner": "Eigentum", "bill": "Stromkosten/Monat"}
+# Option texts of the widget's energy lead form (widget.js, leadOwner / leadBill) that mark a likely buyer.
+OWNER_YES = ("Yes, I own it", "Ja, Eigentum")
+HIGH_BILLS = ("$200–300", "Over $300", "150–250 €", "Über 250 €")
+
+
+def is_hot(lead: dict, site: dict) -> bool:
+    """Owns the home, has a high electric bill and, if the site sets "service_zip_prefixes", lives in the service area."""
+    details = lead.get("details") or {}
+    prefixes = site.get("service_zip_prefixes")
+    in_area = not prefixes or not details.get("zip") or details["zip"].startswith(tuple(prefixes))
+    return details.get("owner") in OWNER_YES and details.get("bill") in HIGH_BILLS and in_area
 
 
 def save_lead(site_id: str, email: str, page: str, conversation: list[dict], details: dict | None = None) -> dict:
@@ -67,8 +78,10 @@ def notify(lead: dict) -> None:
         f"{'Besucher' if m['role'] == 'user' else 'Assistent'}: {m['content'].replace('[[LEAD]]', '').replace('[[GAP]]', '').strip()}"
         for m in lead["conversation"]
     )
+    hot = is_hot(lead, store.load_site(lead["site_id"]) or {})
     text = (
-        f"Neue Kontaktanfrage über den Chat auf {lead['site_name']}\n\n"
+        ("🔥 Heißer Lead: Eigentümer mit hohen Stromkosten im Einsatzgebiet. Am besten zuerst anrufen.\n\n" if hot else "")
+        + f"Neue Kontaktanfrage über den Chat auf {lead['site_name']}\n\n"
         f"E-Mail: {lead['email']}\n"
         + "".join(f"{DETAIL_LABELS.get(k, k)}: {v}\n" for k, v in (lead.get("details") or {}).items())
         + f"Seite: {lead['page']}\nZeit: {lead['created']}\n\n"
@@ -83,7 +96,7 @@ def notify(lead: dict) -> None:
                 "from": os.getenv("LEAD_FROM_EMAIL", "Athenika <onboarding@resend.dev>"),
                 "to": [a.strip() for a in to.split(",")],
                 "reply_to": lead["email"],
-                "subject": f"Neue Anfrage: {lead['email']} ({lead['site_name']})",
+                "subject": f"{'🔥 Hot lead' if hot else 'Neue Anfrage'}: {lead['email']} ({lead['site_name']})",
                 "text": text,
             },
             timeout=15,

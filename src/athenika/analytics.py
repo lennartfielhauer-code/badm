@@ -62,7 +62,22 @@ def log_chat(site_id: str, question: str, answer: str, first_turn: bool, seconds
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+def log_feedback(site_id: str, question: str, answer: str, helpful: bool) -> None:
+    """Stored next to the chats (same table and file), told apart by "kind"."""
+    entry = {"ts": time.time(), "kind": "feedback", "question": question[:500], "answer": answer[:1000], "helpful": helpful}
+    if db.enabled():
+        try:
+            db.insert("chats", {"site_id": site_id, "ts": entry["ts"], "data": entry})
+            return
+        except httpx.HTTPError:
+            log.exception("Could not store feedback in Supabase; writing it to the local file")
+    path = store.site_dir(site_id) / "chats.jsonl"
+    with _lock, path.open("a") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
 def _load(site_id: str) -> list[dict]:
+    """Chat entries and feedback entries, oldest first."""
     path = store.site_dir(site_id) / "chats.jsonl"
     chats = [json.loads(line) for line in path.read_text().splitlines() if line] if path.exists() else []
     if db.enabled():
@@ -75,7 +90,10 @@ def _load(site_id: str) -> list[dict]:
 
 
 def dashboard(site_id: str) -> dict:
-    chats = _load(site_id)
+    entries = _load(site_id)
+    chats = [e for e in entries if e.get("kind") != "feedback"]
+    feedback = [e for e in entries if e.get("kind") == "feedback"]
+    site = store.load_site(site_id) or {}
     ok = [c for c in chats if not c["failed"]]
     site_leads = [lead for lead in leads.list_leads() if lead["site_id"] == site_id]
     conversations = sum(c["first_turn"] for c in chats)
@@ -93,7 +111,9 @@ def dashboard(site_id: str) -> dict:
         phrasing.setdefault(key(c["question"]), c["question"].strip())
     top = Counter(key(c["question"]) for c in chats).most_common(6)
     answered = [c for c in ok if not c["unanswered"]]
-    tz = _timezone(store.load_site(site_id) or {})
+    tz = _timezone(site)
+    # A visitor may change their rating; the last click per answer counts.
+    ratings = {(f["question"], f["answer"]): f["helpful"] for f in feedback}
     return {
         "answered": len(answered),
         "after_hours": sum(_after_hours(c["ts"], tz) for c in answered),
@@ -105,6 +125,9 @@ def dashboard(site_id: str) -> dict:
         "leads": len(site_leads),
         "lead_rate": round(len(site_leads) / conversations, 3) if conversations else 0,
         "unanswered": sum(c["unanswered"] for c in ok),
+        "ratings": len(ratings),
+        "helpful": sum(ratings.values()),
+        "not_helpful_questions": list(dict.fromkeys(q for (q, _), good in reversed(ratings.items()) if not good))[:10],
         "avg_seconds": round(sum(c["seconds"] for c in ok) / len(ok), 1) if ok else 0,
         "languages": dict(Counter(c["lang"] for c in chats)),
         "hourly": hourly,
@@ -114,7 +137,7 @@ def dashboard(site_id: str) -> dict:
         "unanswered_questions": list(dict.fromkeys(c["question"].strip() for c in reversed(ok) if c["unanswered"]))[:10],
         "recent_leads": [
             {"email": lead["email"], "created": lead["created"], "conversation": lead.get("conversation", []),
-             "details": lead.get("details") or {}}
+             "details": lead.get("details") or {}, "hot": leads.is_hot(lead, site)}
             for lead in site_leads[:10]
         ],
     }

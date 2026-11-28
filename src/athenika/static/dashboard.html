@@ -81,10 +81,11 @@
 
     .list-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line-soft); }
     .list-row:last-child { border-bottom: 0; }
-    .list-row .count { color: var(--muted); font-size: 13px; }
+    .list-row .count { color: var(--muted); font-size: 13px; white-space: nowrap; }
     .list-row a { color: var(--text); font-weight: 500; text-decoration: none; }
     .list-row a:hover { text-decoration: underline; }
     .list-row .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .hot { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #FBEAE5; color: #A8361A; font-size: 11px; font-weight: 600; vertical-align: 1px; }
     .empty { color: var(--faint); font-size: 13px; padding: 16px 18px; }
 
     button { font: inherit; cursor: pointer; border-radius: 7px; }
@@ -146,7 +147,7 @@
     <section class="panel kpis">
       <div class="kpi"><div class="label">Conversations</div><div class="num" id="k-conv">0</div><div class="hint" id="k-q">0 questions</div></div>
       <div class="kpi"><div class="label">Leads</div><div class="num" id="k-leads">0</div><div class="hint" id="k-rate">0% conversion</div></div>
-      <div class="kpi"><div class="label">Median response</div><div class="num" id="k-time">–</div><div class="hint">seconds</div></div>
+      <div class="kpi"><div class="label">Helpful answers</div><div class="num" id="k-helpful">–</div><div class="hint" id="k-helpful-hint">no ratings yet</div></div>
       <div class="kpi"><div class="label">Content gaps</div><div class="num" id="k-gaps">0</div><div class="hint">questions without an answer</div></div>
       <div class="kpi"><div class="label">Answered after hours</div><div class="num" id="k-after">0</div><div class="hint" id="k-after-hint">evenings and weekends</div></div>
       <div class="kpi"><div class="label">Team time saved</div><div class="num" id="k-saved">0</div><div class="hint" id="k-saved-hint">estimate</div></div>
@@ -176,6 +177,11 @@
         <section class="panel">
           <div class="panel-head"><h2>Content gaps</h2><span>Questions your website doesn't answer</span></div>
           <div id="gaps"></div>
+        </section>
+
+        <section class="panel" id="disliked-panel" hidden>
+          <div class="panel-head"><h2>Rated not helpful</h2><span>Visitors gave these answers a thumbs down</span></div>
+          <div id="disliked"></div>
         </section>
       </div>
 
@@ -261,10 +267,11 @@ function render({ site, stats, knowledge }) {
 
   const ok = stats.recent.filter((c) => !c.failed);
   $("k-conv").textContent = stats.conversations;
-  $("k-q").textContent = plural(stats.questions, "question");
+  $("k-q").textContent = plural(stats.questions, "question") + (ok.length ? ` · ${median(ok.map((c) => c.seconds)).toFixed(1)} s median reply` : "");
   $("k-leads").textContent = stats.leads;
   $("k-rate").textContent = `${Math.round(stats.lead_rate * 100)}% conversion`;
-  $("k-time").textContent = ok.length ? median(ok.map((c) => c.seconds)).toFixed(1) : "–";
+  $("k-helpful").textContent = stats.ratings ? `${Math.round((stats.helpful / stats.ratings) * 100)}%` : "–";
+  $("k-helpful-hint").textContent = stats.ratings ? `of ${plural(stats.ratings, "rated answer")}` : "no ratings yet";
   $("k-gaps").textContent = stats.unanswered;
   $("k-after").textContent = stats.after_hours;
   $("k-after-hint").textContent = stats.answered ? `${Math.round((stats.after_hours / stats.answered) * 100)}% of answers · outside Mon–Fri 8–18` : "outside Mon–Fri 8–18";
@@ -292,14 +299,16 @@ function render({ site, stats, knowledge }) {
   $("lead-count").textContent = stats.leads ? plural(stats.leads, "lead") : "";
   setHTML($("leads"), stats.recent_leads.length ? stats.recent_leads.map((l) => {
     const first = (l.conversation.find((m) => m.role === "user") || {}).content || "";
-    const details = Object.entries(l.details || {}).map(([k, v]) => `${{ zip: "ZIP", owner: "Home", bill: "Bill" }[k] || k}: ${v}`).join(" · ");
-    return `<div class="list-row"><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${details ? `<div class="sub">${esc(details)}</div>` : ""}${first ? `<div class="sub">${esc(first)}</div>` : ""}</div>
+    const details = Object.entries(l.details || {}).map(([k, v]) => `${{ zip: "ZIP", phone: "Phone", owner: "Home", bill: "Bill" }[k] || k}: ${v}`).join(" · ");
+    return `<div class="list-row"><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.hot ? ` <span class="hot" title="Owns the home and has a high electric bill">Hot lead</span>` : ""}${details ? `<div class="sub">${esc(details)}</div>` : ""}${first ? `<div class="sub">${esc(first)}</div>` : ""}</div>
       <span class="count">${new Date(l.created).toLocaleDateString([], { month: "short", day: "numeric" })}</span></div>`;
   }).join("") : `<div class="empty">No leads yet.</div>`);
 
   setHTML($("top"), stats.top_questions.length ? stats.top_questions.map((t) => `<div class="list-row"><span>${esc(t.question)}</span><span class="count num">${t.count}</span></div>`).join("") : `<div class="empty">No questions yet.</div>`);
 
   setHTML($("gaps"), stats.unanswered_questions.length ? stats.unanswered_questions.map((q) => `<div class="list-row"><span>${esc(q)}</span><button class="btn-link" data-q="${esc(q)}">Add answer</button></div>`).join("") : `<div class="empty">No gaps. Every question was covered.</div>`);
+  $("disliked-panel").hidden = !stats.not_helpful_questions.length;
+  setHTML($("disliked"), stats.not_helpful_questions.map((q) => `<div class="list-row"><span>${esc(q)}</span><button class="btn-link" data-q="${esc(q)}">Improve answer</button></div>`).join(""));
 
   $("k-count").textContent = knowledge.length ? plural(knowledge.length, "entry").replace("entrys", "entries") : "";
   setHTML($("klist"), knowledge.slice().reverse().map((k) => k.type === "file"

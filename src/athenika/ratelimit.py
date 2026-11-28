@@ -22,6 +22,7 @@ LIMITS = {
     "chat_site_day": (_env_int("RATE_SITE_PER_DAY", 1000), DAY),
     "crawl_ip_hour": (_env_int("RATE_CRAWL_PER_HOUR", 5), 60 * MINUTE),
     "lead_ip_hour": (_env_int("RATE_LEADS_PER_HOUR", 5), 60 * MINUTE),
+    "feedback_ip_hour": (_env_int("RATE_FEEDBACK_PER_HOUR", 30), 60 * MINUTE),
     # Self-service demos from the landing page share the Gemini free tier (~20 requests per model and day).
     "demo_ip_day": (_env_int("RATE_DEMOS_PER_IP_DAY", 3), DAY),
     "demo_all_day": (_env_int("RATE_DEMOS_PER_DAY", 10), DAY),

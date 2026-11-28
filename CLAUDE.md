@@ -80,6 +80,15 @@ bestehen). Für große Sites (Suchmodus) zusätzlich `athenika test greenifyener
 - **Qualifizierte Leads**: `"lead_form": "energy"` in `site.json` zeigt im Kontaktformular optional PLZ, Eigentum und
   Stromkosten (`details` am Lead, auch in Mail und Dashboard). Aktiv für Greenify und Sunrun. Supabase-Tabelle braucht
   die Spalte `details` (steht in `deploy/supabase.sql`).
+- **Telefon + „Hot lead“**: Das Energie-Formular fragt optional auch die Telefonnummer ab. `leads.is_hot`: Eigentümer +
+  hohe Stromkosten (Optionstexte aus `widget.js` in `OWNER_YES`/`HIGH_BILLS`, bei Textänderung beide anpassen) + PLZ im
+  Einsatzgebiet (`"service_zip_prefixes"` in `site.json`, Greenify `["84"]` = Utah). Wird beim Lesen berechnet (keine
+  DB-Spalte), steht im Mail-Betreff und als Badge im Dashboard.
+- **Antwort-Cache für Vorschlags-Buttons** (`answer_cache.py`): Ist die erste Frage exakt ein Vorschlag, kommt die
+  gespeicherte Antwort ohne Gemini-Anfrage (zählt nur ins Minuten-Limit). Gilt bis zum nächsten Crawl oder
+  Knowledge-Änderung; liegt in `DATA_DIR/<site>/answer_cache.json` (auf Render flüchtig, füllt sich neu).
+- **Daumen hoch/runter** unter jeder Antwort → `POST /api/feedback/<id>`, gespeichert in `chats` mit `"kind": "feedback"`.
+  Dashboard: KPI „Helpful answers“ (letzte Bewertung pro Antwort zählt) und Liste „Rated not helpful“.
 - **Nutzen im Dashboard**: „Answered after hours“ (außerhalb Mo–Fr 8–18 Uhr in der Zeitzone der Site; `"timezone"` in
   `site.json`, sonst Berlin für deutsche, New York für englische Sites) und „Team time saved“ (3 Min. pro beantworteter
   Frage, `MINUTES_PER_ANSWER` in `analytics.py`; im Report als Annahme kennzeichnen).
