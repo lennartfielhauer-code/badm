@@ -31,5 +31,6 @@
     ]
   },
   "lead_form": "energy",
-  "timezone": "America/Los_Angeles"
+  "timezone": "America/Los_Angeles",
+  "dashboard_password_sha256": "665393a23f69719762c7f72c61575e1db88707cce3044dd2cdd310426d6546c5"
 }
