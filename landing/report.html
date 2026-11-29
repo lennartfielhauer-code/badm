@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Building it took one day · Athenika final report</title>
+  <meta name="description" content="How three business students built an AI assistant for solar installers in ten days, and why selling it is harder. Ask the report anything.">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjIgLTMzMCA5MzggMTA4MCI+PHRpdGxlPkF0aGVuaWthPC90aXRsZT48cGF0aCBmaWxsPSIjMEIwQjBDIiBkPSJNNTk0LjAgLTMzMC4wIDk0MC4wIDQyMC4wSDczOS4wTDY3Mi4wIDI2OS4wSDI3MS4wTDIwNC4wIDQyMC4wSDIuMEwzNDkuMCAtMzMwLjBaTTYwNS4wIDQ0Ni4wIDU0Mi40MzcwNzI3NTM5MDYyIDMwNS4wSDY0OC41ODg4MDYxNTIzNDM4TDcxNS41ODg4MDYxNTIzNDM4IDQ1Ni4wSDgwNC4zNjc5ODA5NTcwMzEyTDk0MC4wIDc1MC4wSDczOS4wTDY3Mi4wIDU5OS4wSDI3MS4wTDIwNC4wIDc1MC4wSDIuMEwxMzguMDI0MDAyMDc1MTk1MyA0NTYuMEgyMjcuNDExMTYzMzMwMDc4MTJMMjk0LjQxMTE2MzMzMDA3ODEgMzA1LjBINDAwLjA5NjAzODgxODM1OTRMMzM4LjAgNDQ2LjBaTTYwNS4wIDExNi4wIDQ3MS4wIC0xODYuMCAzMzguMCAxMTYuMFpNNDI4LjQyMjU0NjM4NjcxODc1IDAuMEg1MTQuMTQ1MTQxNjAxNTYyNUw1NDkuNjQxNzg0NjY3OTY4OCA4MC4wSDM5My4xOTA3NjUzODA4NTk0WiIvPjwvc3ZnPg==">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0B0B0C; --text: #1D1D1F; --muted: #6E6C67; --faint: #9A9891;
+      --line: #E6E4DE; --bg: #F7F6F3; --surface: #FFFFFF; --sand-soft: #F4ECD9; --green: #2F7D4F;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 18px/1.65 "Inter Tight", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-underline-offset: 3px; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+    nav { border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; max-width: 1040px; }
+    nav img { height: 15px; display: block; }
+    nav a.try { font-size: 14px; font-weight: 500; text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    header { padding: 72px 0 40px; }
+    .eyebrow { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+    h1 { font-family: Unbounded, "Inter Tight", system-ui, sans-serif; font-weight: 500; font-size: clamp(34px, 6vw, 54px); line-height: 1.08; margin: 0 0 14px; color: var(--ink); letter-spacing: -0.01em; }
+    h1 span { color: var(--faint); display: block; }
+    .dek { font-size: 20px; color: var(--muted); margin: 18px 0 0; }
+    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 44px 0 8px; border-top: 2px solid var(--ink); }
+    .stats div { padding: 14px 12px 0 0; }
+    .stats b { display: block; font-size: 26px; font-weight: 600; color: var(--ink); line-height: 1.15; letter-spacing: -0.01em; }
+    .stats small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); margin-top: 4px; }
+    .ask { margin: 40px 0 0; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-size: 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .ask p { margin: 0; flex: 1 1 280px; }
+    .ask button { font: inherit; font-size: 15px; font-weight: 500; padding: 10px 16px; border-radius: 9px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+    h2 { font-size: clamp(24px, 3.4vw, 30px); font-weight: 600; line-height: 1.2; color: var(--ink); margin: 64px 0 16px; letter-spacing: -0.01em; }
+    h3 { font-size: 19px; font-weight: 600; color: var(--ink); margin: 36px 0 8px; }
+    p { margin: 0 0 18px; }
+    ul { padding-left: 22px; margin: 0 0 18px; }
+    li { margin-bottom: 10px; }
+    figure { margin: 30px 0; }
+    figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); }
+    figure.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    figure.pair figcaption { grid-column: 1 / -1; }
+    figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+    blockquote { margin: 36px 0; padding: 4px 0 4px 22px; border-left: 3px solid var(--green); font-size: 23px; line-height: 1.4; color: var(--ink); }
+    .table { overflow-x: auto; margin: 24px 0 28px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; min-width: 520px; }
+    th, td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
+    th { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--ink); }
+    tr.us td { font-weight: 600; color: var(--ink); }
+    .note { font-size: 15px; color: var(--muted); font-style: italic; }
+    footer { margin: 80px 0 0; padding: 28px 0 120px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    @media (max-width: 640px) {
+      body { font-size: 17px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stats div:last-child { grid-column: 1 / -1; }
+      figure.pair { grid-template-columns: 1fr; }
+      blockquote { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a href="/" aria-label="Athenika home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjIgLTc1MCA2NzA2IDc1MCI+PHRpdGxlPkFUSEVOSUtBPC90aXRsZT48cGF0aCBmaWxsPSIjMEIwQjBDIiBkPSJNNTk0IC03NTAgOTQwIDBINzM5TDY3MiAtMTUxSDI3MUwyMDQgMEgyTDM0OSAtNzUwWk02MDUgLTMwNCA0NzEgLTYwNiAzMzggLTMwNFpNOTgxLjAgLTc1MEgxNzU0LjBWLTU4M0gxNDYyLjBWMEgxMjczLjBWLTU4M0g5ODEuMFpNMTg2NS4wIC03NTBIMjA1NC4wVi00NjNIMjQ2MS4wVi03NTBIMjY1MC4wVjBIMjQ2MS4wVi0yOTdIMjA1NC4wVjBIMTg2NS4wWk0zNDQ3LjAgLTQ0NVYtMzA1SDMwMjAuMEwyOTk2LjAgLTE1NUgzNDc5LjBWMEgyNzkzLjBMMjg1MS4wIC0zNzVMMjc5My4wIC03NTBIMzQ3NC4wVi01OTVIMjk5Ni4wTDMwMjAuMCAtNDQ1Wk00MjU3LjAgLTIxM1YtNzUwSDQ0NDAuMFYwSDQyMDIuMEwzODA2LjAgLTU0OFYwSDM2MjMuMFYtNzUwSDM4NjguMFpNNDYwNi4xOTk3MDcwMzEyNSAtNzUwLjBINDc5NC45MDEyNDUxMTcxODc1VjAuMEg0NjA2LjE5OTcwNzAzMTI1Wk00OTYxLjAgMFYtNzUwSDUxNDkuMFYtMjU1TDU1NDIuMCAtNzUwSDU3NDIuMEw1NDg1LjAgLTQzNEw1NzUyLjAgMEg1NTM4LjBMNTM2NS4wIC0yODdMNTEzMS4wIDBaTTYzNjIuMCAtNzUwIDY3MDguMCAwSDY1MDcuMEw2NDQwLjAgLTE1MUg2MDM5LjBMNTk3Mi4wIDBINTc3MC4wTDYxMTcuMCAtNzUwWk02MzczLjAgLTMwNCA2MjM5LjAgLTYwNiA2MTA2LjAgLTMwNFoiLz48L3N2Zz4=" alt="Athenika"></a>
+    <a class="try" href="/">Try Athenika</a>
+  </div>
+</nav>
+
+<main class="wrap">
+<header>
+  <div class="eyebrow">Final report · BADM 305 · December 2026</div>
+  <h1>Building it took one day. <span>Selling it is taking a little longer.</span></h1>
+  <p class="dek">Athenika is an AI assistant that answers homeowners' questions on solar installers' websites, day and night. Three business students built it without writing code. This is what happened.</p>
+  <div class="stats">
+    <div><b>1 day</b><small>from first prompt to a working prototype online</small></div>
+    <div><b>0</b><small>lines of code we typed ourselves</small></div>
+    <div><b>$0</b><small>monthly running cost</small></div>
+    <div><b>13 / 13</b><small>trick questions answered correctly</small></div>
+    <div><b>363 → 1</b><small>cold emails → one interested installer</small></div>
+  </div>
+  <div class="ask">
+    <p><b>Short on time?</b> Athenika has read this report. Ask it anything, for example what went wrong.</p>
+    <button type="button" id="ask-btn">Ask the report</button>
+  </div>
+</header>
+
+<h2>The short version</h2>
+<ul>
+  <li><b>What we built:</b> Athenika, a website assistant for US solar, battery and heat pump installers. It reads an installer's website, takes on its look, and answers visitors around the clock using only that company's content. When someone wants a quote, it collects their details and flags the most promising leads.</li>
+  <li><b>The problem:</b> Homeowners research solar in the evening and on weekends, when nobody at a small installer answers. A visitor who can't find an answer leaves; contact forms make people wait, and live chat needs staff.</li>
+  <li><b>Platforms:</b> Claude Code built it; Google Gemini writes the answers; Render, Supabase, Netlify, Resend and GitHub run the rest. Running cost: $0 per month; the only expense was a Claude subscription.</li>
+  <li><b>Coolest feature:</b> The instant demo. An installer types their web address and minutes later chats with an assistant that knows their website and wears their brand colors.</li>
+  <li><b>Most important feature:</b> Installers can teach it everything their website doesn't say. In the dashboard they add notes or upload PDFs, Word files and spreadsheets (price ranges, promotions, product sheets), and the next answer uses them. What it knows stays trustworthy: on a real installer's website it answered 13 of 13 test questions correctly, including trick questions about prices, expired rebates and a fake discount.</li>
+  <li><b>Results:</b> 363 emails to US installers brought one interested company (Greenify Energy Savers, Utah), for which we built a demo on its own website. No paying customer yet: the product works, demand is unproven.</li>
+</ul>
+
+<h2>1. Day one</h2>
+<p>On October 22 we opened a terminal and described to Claude Code, an AI coding agent, what we wanted: a chatbot that reads a company's website and answers its visitors. Then we mostly watched. By the end of the day there were 17 code changes in our repository: a crawler that reads a website and obeys robots.txt, a chat window that takes on the look of the site it sits on, rate limits, and a server on free hosting. The very first version answered with Claude. Before the day was over we had swapped it for Google's Gemini, for one reason: Gemini has a free tier.</p>
+<p>Five weeks later, this is what an installer gets. They add one line of code to their website, or try the instant demo on our landing page. Then:</p>
+<div class="table"><table>
+  <tr><th>Step</th><th>What happens</th></tr>
+  <tr><td><b>1. Read</b></td><td>Athenika crawls the installer's public pages (respecting robots.txt) and splits them into short passages.</td></tr>
+  <tr><td><b>2. Look the part</b></td><td>It detects the brand's main color, font, logo, company name and language. This works on most sites; for Greenify we corrected the color and font by hand.</td></tr>
+  <tr><td><b>3. Answer</b></td><td>For each question it finds the relevant passages (the whole site if it is small, a search if it is large) and has Gemini answer only from them, with links to the source pages.</td></tr>
+  <tr><td><b>4. Qualify</b></td><td>When a visitor wants a quote, a short form asks for email and, optionally, ZIP code, phone, whether they own the home and their monthly electric bill. The lead appears in the installer's dashboard and we get an email right away. Homeowners with a high bill in the service area are flagged as “hot leads”.</td></tr>
+  <tr><td><b>5. Learn</b></td><td>The dashboard shows conversations, leads, questions answered after hours, questions the website can't answer, and answers visitors rated as unhelpful. The installer can add missing facts or upload a PDF, and the assistant uses them right away.</td></tr>
+</table></div>
+<figure><img src="report-img/landing.jpg" alt="Athenika landing page with a field for a website address" loading="lazy"><figcaption>Figure 1: The landing page. Type a website address, get a working assistant for it.</figcaption></figure>
+<figure class="pair"><img src="report-img/chat.jpg" alt="Chat answer about battery size on Greenify's website" loading="lazy"><img src="report-img/leadform.jpg" alt="Quote form asking for ZIP code, ownership and electric bill" loading="lazy"><figcaption>Figure 2: Our demo on Greenify's website. Left: an answer taken from Greenify's battery page. Right: the quote form asks for what an installer needs before calling back.</figcaption></figure>
+<figure><img src="report-img/dash2.jpg" alt="Installer dashboard with conversations and leads" loading="lazy"><figcaption>Figure 3: The installer's dashboard, shown with our test data. Every conversation, every lead, and the hot leads to call first.</figcaption></figure>
+
+<h3>The hardest part: an AI that believes everything it reads</h3>
+<p>Getting an answer out of an AI model is easy. Getting the right answer from someone else's website, every time, was most of the work. We wrote 13 realistic test questions for Greenify's site, including trick questions, and every change has to pass them. The first run passed 11. One failure was a real bug, the other a wrong expectation in our test; after fixing both, all 13 passed. Three things we learned the hard way:</p>
+<ul>
+  <li><b>Websites go out of date, and the AI believes them.</b> Greenify's site still promoted a battery rebate with a deadline in 2025. We added rules so the assistant points out a date that has passed and sends people to the team. Pages without a date are harder. While we were taking screenshots for this very report, the assistant cheerfully presented the 30% federal tax credit for home solar as current, because the website does. That credit ended for systems installed after 2025. Our reviewer caught it in the screenshot before you did. Catching facts the website itself never marks as outdated is still unsolved.</li>
+  <li><b>Search misses the obvious.</b> Greenify has 60 pages, too much to send to the model with every question, so Athenika searches for the relevant passages first. It couldn't answer “Where is your office?” because the address sits on the contact page and never uses the word “office”. Now the contact page is always included.</li>
+  <li><b>The free tier is tiny.</b> Gemini's free tier allows about 20 requests per model per day; one full run of our test questions used more than half of that. Athenika switches between three models when one is busy and stores the answers to its suggested starter questions, so those usually cost nothing. When every model is overloaded, an answer can take 25 seconds instead of the usual two to three.</li>
+</ul>
+
+<h2>2. The critical element: knowing one industry</h2>
+<p>Tools like Chatbase or Intercom Fin can also build a chatbot from a website address in minutes. What they don't know is the solar business. Athenika does, in three ways that matter to an installer:</p>
+<ul>
+  <li><b>It qualifies leads the way installers do.</b> Owner or renter, inside the service area or not, and an electric bill big enough for solar to pay off. That decides who gets a call back first.</li>
+  <li><b>It treats incentives with care.</b> Rebates and tax credits drive the sale, and they change all the time. Athenika is built to flag deadlines and to send people to the team instead of guessing.</li>
+  <li><b>More context makes it better.</b> Beyond the website, an installer can add price ranges, current promotions, service areas or product sheets, and every addition improves the answers immediately.</li>
+</ul>
+<div class="table"><table>
+  <tr><th></th><th>Answers at 9 pm?</th><th>Knows the energy business?</th><th>Qualifies the lead?</th><th>Setup</th></tr>
+  <tr><td>Contact form</td><td>No, reply next day</td><td>–</td><td>Basic fields</td><td>None</td></tr>
+  <tr><td>Live chat with staff</td><td>Only when staffed</td><td>Yes</td><td>Yes, if staffed</td><td>Staff time, every day</td></tr>
+  <tr><td>General AI chatbot (e.g. Chatbase)</td><td>Yes</td><td>No</td><td>Generic form</td><td>Minutes, then tuning</td></tr>
+  <tr class="us"><td>Athenika</td><td>Yes</td><td>Yes: incentives, deadlines</td><td>ZIP, owner, bill, hot-lead flag</td><td>Minutes</td></tr>
+</table></div>
+
+<h2>3. The overhang, seen from the inside</h2>
+<p>Ethan Mollick calls it the <a href="https://www.oneusefulthing.org/p/the-overhang">capability overhang</a>: today's AI can already do far more than most people use it for, and the gap is the opportunity. We are a small data point in his favor. Three business students who cannot program built and shipped a working software product in ten working days, for the price of one subscription.</p>
+<figure><img src="report-img/timeline.jpg" alt="Bar chart of code changes per day from October 22 to November 28: 17 on day one, 16 on November 28, few in between" loading="lazy"><figcaption>Figure 4: Almost two thirds of all code changes happened on just two days, the first and the last. In between, the hard work was no longer the code.</figcaption></figure>
+<p>So who did what? Roughly this:</p>
+<div class="table"><table>
+  <tr><th>Claude Code did</th><th>We did</th></tr>
+  <tr><td>Wrote all ~3,900 lines of Python, JavaScript and HTML, and fixed its own bugs</td><td>Picked the market, then moved it: from German energy installers to the US</td></tr>
+  <tr><td>Set up hosting, database, lead emails and the dashboard</td><td>Decided what the assistant must never do: guess about a rebate, invent a price, get around a website that blocks bots</td></tr>
+  <tr><td>Wrote the test suite and ran it after every change</td><td>Decided which failures mattered, and when it was good enough</td></tr>
+  <tr><td>Researched installers and drafted and sent the 363 emails from our account</td><td>Approved every email template, and answered the one installer who wrote back</td></tr>
+  <tr><td>Drafted this report, and reviewed it a second time</td><td>Wrote the reflection, and kept telling it what was boring</td></tr>
+</table></div>
+<p>Mollick argues that as AI gets better, four human advantages matter more, not less. Looking back, our project ran on exactly these four, and it was missing one of them.</p>
+<ul>
+  <li><b>Agency.</b> Nobody asked us to build a real product and email 363 companies. Trying things before anyone knew whether they would work was most of our contribution.</li>
+  <li><b>Taste.</b> When making things is cheap, choosing becomes the job. The AI proposed more features than we could use. Some of our most useful feedback to it was simply “this looks AI-made”.</li>
+  <li><b>Wide knowledge.</b> Knowing just enough vocabulary, like robots.txt, free tier or lead qualification, was what let us steer it. We learned most of these words along the way.</li>
+  <li><b>Deep knowledge.</b> This is the one we lacked. None of us has ever sold a solar panel. The installer has that knowledge, which is why our most important feature lets installers add what only they know. Athenika is, in the end, a way for a small business to bring its own expertise to AI without having to learn AI.</li>
+</ul>
+<blockquote>Making is now cheap. Getting anyone's attention is not. AI moved our bottleneck from building to selling, and it did not move it back.</blockquote>
+
+<h2>4. Measures of success</h2>
+<h3>Does it work?</h3>
+<p>Mostly, yes. Beyond the 13 of 13 on Greenify's site, the assistant passed all 12 test cases on a German test website one of our teammates built (last full run on November 20). It stays in the visitor's language, refused to invent an exact price in our tests, and ignored an attempt to talk it into a 50% discount. The open weakness is the one described above: facts that are outdated on the installer's own website.</p>
+<h3>Does anyone want it?</h3>
+<p>Not yet, at least not through cold email. Between November 15 and 28 we sent 363 individually written emails to US solar and HVAC installers, 344 of which were delivered, plus 281 follow-ups.</p>
+<figure><img src="report-img/funnel.jpg" alt="Funnel: 363 emails sent, 344 delivered, 281 follow-ups, 4 replies, 1 interested, 1 live demo, 0 paying customers" loading="lazy"><figcaption>Figure 5: 363 emails, one “Please tell me more.”</figcaption></figure>
+<p>Four installers wrote back (1.2% of delivered emails). Three asked us not to write again. One, Greenify Energy Savers in Utah, replied the day after our email: “Please tell me more.” We set up a demo on their own website the next day, and their site is where we found the rebate and office-address problems described above. We followed up on November 28 and are still waiting for their verdict.</p>
+<p>Our landing page had 71 visitors and 141 page views by November 25, but nobody clicked “Get a demo”. The instant demo went live only on November 28, after that count.</p>
+<h3>What the numbers tell us</h3>
+<p>One interested reply in 344 delivered emails (0.3%) says more about our pitch and channel than about the product. Our best guesses:</p>
+<ul>
+  <li><b>We pitched the wrong benefit.</b> “Answers at 9 pm” is our view. An installer thinks in quotes and in what each lead costs. The pitch should be “more quotes from the visitors you already have”.</li>
+  <li><b>Installers already get many offers.</b> Chat tools, lead services and AI tools all compete for the same inbox, and an email from students is easy to ignore. Ironically, AI is part of why: everyone can now send 363 polished emails.</li>
+  <li><b>Cold email reaches almost no one.</b> The one positive reply came from a company that already had a chat window on its site, so the problem was familiar to them.</li>
+</ul>
+<p>A path to customers would start with a free pilot on one installer's site, counting quote requests before and after. After that we'd try a monthly subscription per installer, or partner with the marketing agencies that run websites for dozens of installers at once. Paying customers would also need Gemini's paid tier: on the free tier, Google may use the conversations to improve its products, which we couldn't promise a customer's visitors.</p>
+
+<h2>5. Words of wisdom</h2>
+<ul>
+  <li><b>Talk to customers before you build.</b> With an AI coding agent we had a working product after ten days of work spread over five weeks. Finding one interested company took 363 emails. We did it in the wrong order.</li>
+  <li><b>Write the hard test questions first.</b> Every demo handles the easy questions. Ours failed on an expired deadline and an address that appeared on only one page.</li>
+  <li><b>Start on free tiers.</b> Hosting, database, email, AI model: each has a free tier that was enough to build, test and demo a real product.</li>
+  <li><b>The AI writes the code; you still make the decisions.</b> What to build and where to draw the line were always our calls. We chose not to get around websites that block automated visitors, and to have the assistant send people to the team rather than guess about a rebate.</li>
+  <li><b>Check the AI's work, especially when it looks finished.</b> The screenshot with the expired tax credit looked perfect. It was also wrong.</li>
+</ul>
+
+<h2>6. Our topic: is Europe falling behind in AI?</h2>
+<p>We are European students studying in South Carolina, and every layer of our product is American. Anthropic's Claude wrote the code, Google's Gemini writes the answers, and Render, Supabase, Netlify, Resend and GitHub run everything else. We never compared European alternatives such as Mistral. We simply took the tools everyone uses, and those happen to be American.</p>
+<p>The product itself started in Europe. Our first target was German energy installers. We moved to the US because the market is bigger and we were here. That says something too: when it came to finding customers, we went to the larger market, just as many European startups do.</p>
+<p>Europe does have strong AI companies, such as Mistral in France and DeepL in Germany, but the leading models, cloud platforms and developer tools are concentrated in the US. Regulation is less of a barrier than people think. For a website assistant like ours, the EU AI Act mainly requires telling visitors they are talking to an AI, which our widget already does. The heavier work would be data protection under the GDPR.</p>
+<p>Where Europe is still strong is industry: machine builders, automation suppliers like Siemens, and decades of manufacturing know-how. That advantage isn't safe either: KUKA, Germany's best-known robot maker, has been majority-owned by China's Midea since 2017. Our project points to where Europe could compete. The general-purpose model is becoming something anyone can rent, and the value lies in knowing one industry well. For Europe it could be manufacturing, if it combines that knowledge with AI before others do.</p>
+<blockquote>If the model is a commodity, deep knowledge is the moat. Europe has plenty of it. It just has to bring it to AI.</blockquote>
+
+<h2>Try it yourself</h2>
+<ul>
+  <li><a href="/">Landing page with instant demo</a>: type any installer's web address.</li>
+  <li><a href="https://site-chatbot-4d1l.onrender.com/demo/greenifyenergysavers-com?position=left">Demo on Greenify's website</a></li>
+  <li><a href="https://site-chatbot-4d1l.onrender.com/demo/sunrun-com">Demo on Sunrun's website</a></li>
+  <li><a href="https://github.com/lennartfielhauer-code/badm">Source code on GitHub</a></li>
+</ul>
+<p class="note">How this report was written: Claude drafted it from our code, our email campaign and our notes. A second, independent Claude instance then checked every claim against the data and found real mistakes, including a screenshot that presented an expired tax credit as current. We edited the result. The PDF version we submitted also contains a personal reflection, written by us without AI.</p>
+</main>
+
+<footer><div class="wrap">Athenika · BADM 305 final project · Free tiers mean daily limits: if the assistant says it is unavailable, try again later.</div></footer>
+
+<script src="https://site-chatbot-4d1l.onrender.com/widget.js" data-site="athenika-report" data-bottom="24" defer></script>
+<script>
+  // The button opens the Athenika widget (its chat bubble lives in a shadow root).
+  document.getElementById("ask-btn").addEventListener("click", () => {
+    const host = document.querySelector("[data-athenika]");
+    const launcher = host && host.shadowRoot && host.shadowRoot.querySelector(".bubble");
+    if (launcher) launcher.click();
+  });
+</script>
+</body>
+</html>

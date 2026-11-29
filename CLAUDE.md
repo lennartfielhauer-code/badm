@@ -117,7 +117,7 @@ bestehen). Für große Sites (Suchmodus) zusätzlich `athenika test greenifyener
   `GEMINI_API_KEY`, `ADMIN_TOKEN`.
 - Render-Festplatte wird bei Neustart gelöscht → nur Site-Daten, die im Repo liegen, bleiben. `data/` ist
   in `.gitignore`; dauerhafte Sites per `git add -f data/<site-id>/{site,pages,chunks}.json`
-  (ohne `embeddings.npy`). Aktuell: Imkerei, Sunrun (`sunrun-com`, Demo für die US-Präsentation), Athenika selbst (`athenika-netlify-app`, Assistent auf der Landing Page; Theme von Hand) und Greenify (`greenifyenergysavers-com`, Demo für einen Interessenten aus der Mail-Kampagne; Farbe/Schrift in `site.json` von Hand korrigiert).
+  (ohne `embeddings.npy`). Aktuell: Imkerei, Sunrun (`sunrun-com`, Demo für die US-Präsentation), Athenika selbst (`athenika-netlify-app`, Assistent auf der Landing Page; Theme von Hand) und Greenify (`greenifyenergysavers-com`, Demo für einen Interessenten aus der Mail-Kampagne; Farbe/Schrift in `site.json` von Hand korrigiert), Report-Bot (`athenika-report`, beantwortet Fragen zum Final Report auf https://athenika.netlify.app/report; Seite `landing/report.html`, Site-Daten von Hand aus der Seite gebaut, nicht gecrawlt – bei Textänderungen neu erzeugen).
 - Schläft nach 15 Min. ohne Besucher. Die geplante Netlify-Funktion `landing/netlify/functions/keep-awake.mjs` pingt
   rund um die Uhr alle 10 Min. (Render Free: 750 Std./Monat reichen für genau einen dauerhaft wachen Dienst).
   `keep-render-awake.yml` läuft nur noch manuell. Push von Workflow-Dateien braucht Token-Scope `workflow`.

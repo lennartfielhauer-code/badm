@@ -1,0 +1,35 @@
+{
+  "id": "athenika-report",
+  "url": "https://athenika.netlify.app/report",
+  "status": "ready",
+  "pages": 1,
+  "updated": 1795988932.577129,
+  "max_pages": 1,
+  "theme": {
+    "primary": "#0B0B0C",
+    "text_on_primary": "#ffffff",
+    "font": "\"Inter Tight\", system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "radius": "12px",
+    "logo": "https://site-chatbot-4d1l.onrender.com/athenika-icon.svg",
+    "name": "Ask the report",
+    "lang": "en"
+  },
+  "chunks": 17,
+  "blocked_by_robots": 0,
+  "crawl_delay": 0.0,
+  "timezone": "America/New_York",
+  "suggestions": {
+    "en": [
+      "What went wrong?",
+      "Who did what: the AI or the students?",
+      "What was the hardest part?",
+      "Is Europe falling behind in AI?"
+    ],
+    "de": [
+      "Was ist schiefgelaufen?",
+      "Wer hat was gemacht: die KI oder die Studenten?",
+      "Was war am schwierigsten?",
+      "Fällt Europa bei KI zurück?"
+    ]
+  }
+}
