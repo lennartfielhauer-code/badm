@@ -1,0 +1,40 @@
+{
+  "id": "oregonsolarbattery-com",
+  "url": "https://oregonsolarbattery.com",
+  "status": "ready",
+  "pages": 31,
+  "updated": 1796066264.04427,
+  "max_pages": 60,
+  "theme": {
+    "primary": "#fd7508",
+    "text_on_primary": "#111111",
+    "font": "IBM Plex Sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "radius": "12px",
+    "logo": "https://oregonsolarbattery.com/wp-content/uploads/2026/09/logo_osb_header_white.png",
+    "name": "Oregon Solar & Battery",
+    "lang": "en"
+  },
+  "chunks": 121,
+  "blocked_by_robots": 0,
+  "crawl_delay": 0.0,
+  "suggestions": {
+    "de": [
+      "Wie läuft eine kostenlose Beratung ab?",
+      "Welche Garantien bietet ihr auf Solarsysteme?",
+      "Bietet ihr Batteriespeicher als Backup an?",
+      "Bietet ihr Hilfe bei Genehmigungen und Anträgen?"
+    ],
+    "en": [
+      "How does a free consultation work?",
+      "What warranties do you offer on solar systems?",
+      "Do you offer battery backup systems?",
+      "Do you handle permits and incentive paperwork?"
+    ]
+  },
+  "lead_form": "energy",
+  "timezone": "America/Los_Angeles",
+  "service_zip_prefixes": [
+    "97"
+  ],
+  "dashboard_password_sha256": "d1c336881df5fc2e1daab478ec26b62a2b235254aaa9e24735201652344a0777"
+}
