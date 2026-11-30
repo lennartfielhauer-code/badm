@@ -3,7 +3,7 @@
   "url": "https://athenika.netlify.app/report",
   "status": "ready",
   "pages": 1,
-  "updated": 1796064465.9665651,
+  "updated": 1796066819.381536,
   "max_pages": 1,
   "theme": {
     "primary": "#0B0B0C",
@@ -14,7 +14,7 @@
     "name": "Ask the report",
     "lang": "en"
   },
-  "chunks": 17,
+  "chunks": 18,
   "blocked_by_robots": 0,
   "crawl_delay": 0.0,
   "timezone": "America/New_York",
