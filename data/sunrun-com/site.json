@@ -3,7 +3,7 @@
   "url": "https://www.sunrun.com",
   "status": "ready",
   "pages": 50,
-  "updated": 1793818151.325998,
+  "updated": 1796064858.8892498,
   "theme": {
     "primary": "#1f2647",
     "text_on_primary": "#ffffff",
@@ -13,7 +13,7 @@
     "name": "Sunrun",
     "lang": "en"
   },
-  "chunks": 209,
+  "chunks": 366,
   "blocked_by_robots": 0,
   "crawl_delay": 0.0,
   "suggestions": {
@@ -32,5 +32,6 @@
   },
   "lead_form": "energy",
   "timezone": "America/Los_Angeles",
-  "dashboard_password_sha256": "665393a23f69719762c7f72c61575e1db88707cce3044dd2cdd310426d6546c5"
+  "dashboard_password_sha256": "665393a23f69719762c7f72c61575e1db88707cce3044dd2cdd310426d6546c5",
+  "max_pages": 50
 }
