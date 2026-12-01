@@ -71,15 +71,15 @@
 
 <main class="wrap">
 <header>
-  <div class="eyebrow">Final report · BADM 305 · December 2026</div>
+  <div class="eyebrow">Final report · BADM 305 · December 1, 2026</div>
   <h1>Building it took one day. <span>Selling it is taking a little longer.</span></h1>
   <p class="dek">Athenika is an AI assistant that answers homeowners' questions on solar installers' websites, day and night. Three business students built it without writing code. This is what happened.</p>
   <div class="stats">
     <div><b>1 day</b><small>from first prompt to a working prototype online</small></div>
     <div><b>0</b><small>lines of code we typed ourselves</small></div>
     <div><b>$0</b><small>monthly running cost</small></div>
-    <div><b>13 / 13</b><small>trick questions answered correctly</small></div>
-    <div><b>363 → 1</b><small>cold emails → one interested installer</small></div>
+    <div><b>13 / 13</b><small>test questions passed on a real installer's site</small></div>
+    <div><b>416 → 2</b><small>cold emails → interested installers</small></div>
   </div>
   <div class="ask">
     <p><b>Short on time?</b> Athenika has read this report. Ask it anything, for example what went wrong.</p>
@@ -89,43 +89,43 @@
 
 <h2>The short version</h2>
 <ul>
-  <li><b>What we built:</b> Athenika, a website assistant for US solar, battery and heat pump installers. It reads an installer's website, takes on its look, and answers visitors around the clock using only that company's content. When someone wants a quote, it collects their details and flags the most promising leads.</li>
-  <li><b>The problem:</b> Homeowners research solar in the evening and on weekends, when nobody at a small installer answers. A visitor who can't find an answer leaves; contact forms make people wait, and live chat needs staff.</li>
-  <li><b>Platforms:</b> Claude Code built it; Google Gemini writes the answers; Render, Supabase, Netlify, Resend and GitHub run the rest. Running cost: $0 per month; the only expense was a Claude subscription.</li>
-  <li><b>Coolest feature:</b> The instant demo. An installer types their web address and minutes later chats with an assistant that knows their website and wears their brand colors.</li>
-  <li><b>Most important feature:</b> Installers can teach it everything their website doesn't say. In the dashboard they add notes or upload PDFs, Word files and spreadsheets (price ranges, promotions, product sheets), and the next answer uses them. What it knows stays trustworthy: on a real installer's website it answered 13 of 13 test questions correctly, including trick questions about prices, expired rebates and a fake discount.</li>
-  <li><b>Results:</b> 363 emails to US installers brought one interested company (Greenify Energy Savers, Utah), for which we built a demo on its own website. No paying customer yet: the product works, demand is unproven.</li>
+  <li><b>What we built:</b> Athenika, a website assistant for US solar, battery and heat pump installers. It reads an installer's website, adopts its look and answers visitors around the clock, using only that company's content. When a visitor wants a quote, it collects the details and flags the most promising leads.</li>
+  <li><b>The problem:</b> Homeowners research solar in the evening and on weekends, when nobody at a small installer picks up. Contact forms make them wait, and live chat needs staff.</li>
+  <li><b>Platforms:</b> Claude Code wrote all of the code. Google Gemini writes the answers. Render, Supabase, Netlify, Resend and GitHub run the rest. Running cost: $0 per month; the only expense was a Claude subscription.</li>
+  <li><b>Coolest feature:</b> The instant demo. An installer enters their web address on our landing page and a few minutes later chats with an assistant that knows their website and uses their brand colors.</li>
+  <li><b>Most important feature:</b> Installers can add what their website doesn't say. In the dashboard they type notes or upload PDFs, Word files and spreadsheets (price ranges, promotions, product sheets), and the next answer uses them. On a real installer's website the assistant passed 13 of 13 test questions, including questions about prices, an expired rebate and an attempt to talk it into a discount.</li>
+  <li><b>Results:</b> Between November 15 and 30 we emailed 416 US installers. Two said they were interested: Greenify Energy Savers (Utah) and Oregon Solar &amp; Battery (Oregon). We built a demo on each company's own website. No paying customer yet.</li>
 </ul>
 
-<h2>1. Day one</h2>
-<p>On October 22 we opened a terminal and described to Claude Code, an AI coding agent, what we wanted: a chatbot that reads a company's website and answers its visitors. Then we mostly watched. By the end of the day there were 17 code changes in our repository: a crawler that reads a website and obeys robots.txt, a chat window that takes on the look of the site it sits on, rate limits, and a server on free hosting. The very first version answered with Claude. Before the day was over we had swapped it for Google's Gemini, for one reason: Gemini has a free tier.</p>
-<p>Five weeks later, this is what an installer gets. They add one line of code to their website, or try the instant demo on our landing page. Then:</p>
+<h2>1. How Athenika works</h2>
+<p>On October 22 we described to Claude Code, an AI coding agent, what we wanted: a chatbot that reads a company's website and answers its visitors. By the evening the repository had 17 code changes: a crawler that obeys robots.txt, a chat window that takes on the look of the site it sits on, rate limits, and a server on free hosting. The first version answered with Claude. The same day we switched to Google's Gemini because it has a free tier. Six weeks and 59 code changes later, this is the product:</p>
 <div class="table"><table>
   <tr><th>Step</th><th>What happens</th></tr>
-  <tr><td><b>1. Read</b></td><td>Athenika crawls the installer's public pages (respecting robots.txt) and splits them into short passages.</td></tr>
-  <tr><td><b>2. Look the part</b></td><td>It detects the brand's main color, font, logo, company name and language. This works on most sites; for Greenify we corrected the color and font by hand.</td></tr>
-  <tr><td><b>3. Answer</b></td><td>For each question it finds the relevant passages (the whole site if it is small, a search if it is large) and has Gemini answer only from them, with links to the source pages.</td></tr>
-  <tr><td><b>4. Qualify</b></td><td>When a visitor wants a quote, a short form asks for email and, optionally, ZIP code, phone, whether they own the home and their monthly electric bill. The lead appears in the installer's dashboard and we get an email right away. Homeowners with a high bill in the service area are flagged as “hot leads”.</td></tr>
-  <tr><td><b>5. Learn</b></td><td>The dashboard shows conversations, leads, questions answered after hours, questions the website can't answer, and answers visitors rated as unhelpful. The installer can add missing facts or upload a PDF, and the assistant uses them right away.</td></tr>
+  <tr><td><b>1. Read</b></td><td>Crawls the installer's public pages via sitemap and links, skips pages that robots.txt disallows, and splits the text into short passages. A weekly job re-reads every site, so answers follow website changes.</td></tr>
+  <tr><td><b>2. Look the part</b></td><td>Detects brand color, font, logo, company name and language, and writes four starter questions that the website can answer. Installers add it with one line of code.</td></tr>
+  <tr><td><b>3. Answer</b></td><td>Small sites go to Gemini in full; large sites are searched first (keyword and meaning-based search), with the contact page always included. Answers come only from the site, link to the source page, follow the visitor's language and point out deadlines that have passed.</td></tr>
+  <tr><td><b>4. Qualify</b></td><td>When a visitor shows buying interest, a form asks for email and, optionally, ZIP code, phone, home ownership and monthly electric bill. Owners with a high bill inside the service area are flagged as “hot leads”. The lead is stored in a database and the installer gets an email.</td></tr>
+  <tr><td><b>5. Learn</b></td><td>A password-protected dashboard per installer shows conversations, leads, answers given after hours, estimated staff time saved (assumption: 3 minutes per answer), questions the website could not answer, and answers rated thumbs-down. The installer fills the gaps with notes or file uploads.</td></tr>
+  <tr><td><b>6. Sell</b></td><td>The landing page builds a live demo from any web address. For interested installers we show the assistant on their real website. A counter tracks visits per email wave.</td></tr>
 </table></div>
-<figure><img src="report-img/landing.jpg" alt="Athenika landing page with a field for a website address" loading="lazy"><figcaption>Figure 1: The landing page. Type a website address, get a working assistant for it.</figcaption></figure>
-<figure class="pair"><img src="report-img/chat.jpg" alt="Chat answer about battery size on Greenify's website" loading="lazy"><img src="report-img/leadform.jpg" alt="Quote form asking for ZIP code, ownership and electric bill" loading="lazy"><figcaption>Figure 2: Our demo on Greenify's website. Left: an answer taken from Greenify's battery page. Right: the quote form asks for what an installer needs before calling back.</figcaption></figure>
-<figure><img src="report-img/dash2.jpg" alt="Installer dashboard with conversations and leads" loading="lazy"><figcaption>Figure 3: The installer's dashboard, shown with our test data. Every conversation, every lead, and the hot leads to call first.</figcaption></figure>
+<figure><img src="report-img/landing.jpg" alt="Athenika landing page with a field for a website address" loading="lazy"><figcaption>Figure 1: The landing page. Enter a website address, get a working assistant for it.</figcaption></figure>
+<figure class="pair"><img src="report-img/chat.jpg" alt="Chat answer about battery size on Greenify's website" loading="lazy"><img src="report-img/leadform.jpg" alt="Quote form asking for ZIP code, ownership and electric bill" loading="lazy"><figcaption>Figure 2: The demo on Greenify's website. Left: an answer from Greenify's battery page. Right: the quote form asks what an installer needs to know before calling back.</figcaption></figure>
+<figure><img src="report-img/dash2.jpg" alt="Installer dashboard with conversations and leads" loading="lazy"><figcaption>Figure 3: The installer dashboard with test data: conversations, leads, and the hot leads to call first.</figcaption></figure>
 
 <h3>The hardest part: an AI that believes everything it reads</h3>
-<p>Getting an answer out of an AI model is easy. Getting the right answer from someone else's website, every time, was most of the work. We wrote 13 realistic test questions for Greenify's site, including trick questions, and every change has to pass them. The first run passed 11. One failure was a real bug, the other a wrong expectation in our test; after fixing both, all 13 passed. Three things we learned the hard way:</p>
+<p>Getting an answer from an AI model is easy. Getting the right answer from someone else's website every time took most of the work. We wrote 13 test questions for Greenify's 60-page site, including trick questions; every change has to pass them. The first run passed 11. Three problems stood out:</p>
 <ul>
-  <li><b>Websites go out of date, and the AI believes them.</b> Greenify's site still promoted a battery rebate with a deadline in 2025. We added rules so the assistant points out a date that has passed and sends people to the team. Pages without a date are harder. While we were taking screenshots for this very report, the assistant cheerfully presented the 30% federal tax credit for home solar as current, because the website does. That credit ended for systems installed after 2025. Our reviewer caught it in the screenshot before you did. Catching facts the website itself never marks as outdated is still unsolved.</li>
-  <li><b>Search misses the obvious.</b> Greenify has 60 pages, too much to send to the model with every question, so Athenika searches for the relevant passages first. It couldn't answer “Where is your office?” because the address sits on the contact page and never uses the word “office”. Now the contact page is always included.</li>
-  <li><b>The free tier is tiny.</b> Gemini's free tier allows about 20 requests per model per day; one full run of our test questions used more than half of that. Athenika switches between three models when one is busy and stores the answers to its suggested starter questions, so those usually cost nothing. When every model is overloaded, an answer can take 25 seconds instead of the usual two to three.</li>
+  <li><b>Outdated websites.</b> Greenify's site still advertised a battery rebate with a 2025 deadline. The assistant now knows today's date, flags expired dates and refers visitors to the team. Undated facts remain unsolved: while we took screenshots for this report, it presented the 30% federal solar tax credit as current, because the website does. That credit ended for systems installed after 2025.</li>
+  <li><b>Search misses the obvious.</b> “Where is your office?” failed because the address sits on the contact page, which never uses the word “office”. The contact page is now always included.</li>
+  <li><b>A tiny free tier.</b> Gemini's free tier allows about 20 requests per model per day. Athenika switches between three models when one is busy or slow, and stores the answers to its starter questions so they cost nothing.</li>
 </ul>
 
 <h2>2. The critical element: knowing one industry</h2>
-<p>Tools like Chatbase or Intercom Fin can also build a chatbot from a website address in minutes. What they don't know is the solar business. Athenika does, in three ways that matter to an installer:</p>
+<p>Chatbase or Intercom Fin can also build a chatbot from a website address in minutes. They don't know the solar business. Athenika does, in three ways:</p>
 <ul>
-  <li><b>It qualifies leads the way installers do.</b> Owner or renter, inside the service area or not, and an electric bill big enough for solar to pay off. That decides who gets a call back first.</li>
-  <li><b>It treats incentives with care.</b> Rebates and tax credits drive the sale, and they change all the time. Athenika is built to flag deadlines and to send people to the team instead of guessing.</li>
-  <li><b>More context makes it better.</b> Beyond the website, an installer can add price ranges, current promotions, service areas or product sheets, and every addition improves the answers immediately.</li>
+  <li><b>It qualifies leads like an installer.</b> Owner or renter, inside the service area or not, and an electric bill high enough for solar to pay off. These three answers decide who gets called back first.</li>
+  <li><b>It handles incentives carefully.</b> Rebates and tax credits drive the sale and change often. Athenika flags deadlines and refers people to the team instead of guessing.</li>
+  <li><b>The installer can teach it.</b> Price ranges, promotions, service areas and product sheets go into the dashboard and are used in the next answer.</li>
 </ul>
 <div class="table"><table>
   <tr><th></th><th>Answers at 9 pm?</th><th>Knows the energy business?</th><th>Qualifies the lead?</th><th>Setup</th></tr>
@@ -136,68 +136,66 @@
 </table></div>
 
 <h2>3. The overhang, seen from the inside</h2>
-<p>Ethan Mollick calls it the <a href="https://www.oneusefulthing.org/p/the-overhang">capability overhang</a>: today's AI can already do far more than most people use it for, and the gap is the opportunity. We are a small data point in his favor. Three business students who cannot program built and shipped a working software product in ten working days, for the price of one subscription.</p>
-<figure><img src="report-img/timeline.jpg" alt="Bar chart of code changes per day from October 22 to November 28: 17 on day one, 16 on November 28, few in between" loading="lazy"><figcaption>Figure 4: Almost two thirds of all code changes happened on just two days, the first and the last. In between, the hard work was no longer the code.</figcaption></figure>
-<p>So who did what? Roughly this:</p>
+<p>Ethan Mollick calls it the <a href="https://www.oneusefulthing.org/p/the-overhang">capability overhang</a>: today's AI can already do far more than most people use it for. Our project is one data point. Three business students who cannot program built and launched a software product on 12 working days, for the price of one subscription.</p>
+<figure><img src="report-img/timeline.jpg" alt="Bar chart of code changes per day from October 22 to November 30: 17 on day one, 16 on November 28, few in between" loading="lazy"><figcaption>Figure 4: 33 of 59 code changes happened on two days, the first and November 28. In between, most of the work was deciding, testing and selling.</figcaption></figure>
 <div class="table"><table>
   <tr><th>Claude Code did</th><th>We did</th></tr>
-  <tr><td>Wrote all ~3,900 lines of Python, JavaScript and HTML, and fixed its own bugs</td><td>Picked the market, then moved it: from German energy installers to the US</td></tr>
-  <tr><td>Set up hosting, database, lead emails and the dashboard</td><td>Decided what the assistant must never do: guess about a rebate, invent a price, get around a website that blocks bots</td></tr>
-  <tr><td>Wrote the test suite and ran it after every change</td><td>Decided which failures mattered, and when it was good enough</td></tr>
-  <tr><td>Researched installers and drafted and sent the 363 emails from our account</td><td>Approved every email template, and answered the one installer who wrote back</td></tr>
-  <tr><td>Drafted this report, and reviewed it a second time</td><td>Wrote the reflection, and kept telling it what was boring</td></tr>
+  <tr><td>Wrote all ~3,700 lines of Python, JavaScript and HTML, and fixed its own bugs</td><td>Chose the market and changed it: from German energy installers to the US</td></tr>
+  <tr><td>Set up hosting, database, lead emails and the dashboard</td><td>Set the limits: never guess about a rebate, never invent a price, never get around a site that blocks bots</td></tr>
+  <tr><td>Wrote the tests and ran them after every change</td><td>Decided which failures mattered and when it was good enough</td></tr>
+  <tr><td>Found 416 installers in maps, directories and public state records; drafted and sent the emails</td><td>Approved every template and every send, and answered both interested installers</td></tr>
+  <tr><td>Drafted this report and checked it a second time</td><td>Wrote the reflection and rejected what was boring</td></tr>
 </table></div>
-<p>Mollick argues that as AI gets better, four human advantages matter more, not less. Looking back, our project ran on exactly these four, and it was missing one of them.</p>
+<p>Mollick names four human strengths that matter more as AI improves. We relied on three and lacked one:</p>
 <ul>
-  <li><b>Agency.</b> Nobody asked us to build a real product and email 363 companies. Trying things before anyone knew whether they would work was most of our contribution.</li>
-  <li><b>Taste.</b> When making things is cheap, choosing becomes the job. The AI proposed more features than we could use. Some of our most useful feedback to it was simply “this looks AI-made”.</li>
-  <li><b>Wide knowledge.</b> Knowing just enough vocabulary, like robots.txt, free tier or lead qualification, was what let us steer it. We learned most of these words along the way.</li>
-  <li><b>Deep knowledge.</b> This is the one we lacked. None of us has ever sold a solar panel. The installer has that knowledge, which is why our most important feature lets installers add what only they know. Athenika is, in the end, a way for a small business to bring its own expertise to AI without having to learn AI.</li>
+  <li><b>Agency.</b> Nobody asked us to email 416 companies. Trying things before we knew whether they would work was our main contribution.</li>
+  <li><b>Taste.</b> The AI proposed more features than we could use. Some of our most useful feedback was “this looks AI-made”.</li>
+  <li><b>Wide knowledge.</b> Terms like robots.txt, free tier and lead qualification were enough to steer it. We learned most of them along the way.</li>
+  <li><b>Deep knowledge.</b> None of us has ever sold a solar panel. The installer has that knowledge, which is why installers can add their own.</li>
 </ul>
-<blockquote>Making is now cheap. Getting anyone's attention is not. AI moved our bottleneck from building to selling, and it did not move it back.</blockquote>
 
 <h2>4. Measures of success</h2>
 <h3>Does it work?</h3>
-<p>Mostly, yes. Beyond the 13 of 13 on Greenify's site, the assistant passed all 12 test cases on a German test website one of our teammates built (last full run on November 20). It stays in the visitor's language, refused to invent an exact price in our tests, and ignored an attempt to talk it into a 50% discount. The open weakness is the one described above: facts that are outdated on the installer's own website.</p>
+<p>Mostly. It passed 13 of 13 test questions on Greenify's site (November 28) and 12 of 12 on a German test website built by one of us (November 20). It answers in the visitor's language, did not invent prices in our tests and refused a request for a 50% discount. The open weakness is outdated facts on the installer's own website.</p>
 <h3>Does anyone want it?</h3>
-<p>Not yet, at least not through cold email. Between November 15 and 28 we sent 363 individually written emails to US solar and HVAC installers, 344 of which were delivered, plus 281 follow-ups.</p>
-<figure><img src="report-img/funnel.jpg" alt="Funnel: 363 emails sent, 344 delivered, 281 follow-ups, 4 replies, 1 interested, 1 live demo, 0 paying customers" loading="lazy"><figcaption>Figure 5: 363 emails, one “Please tell me more.”</figcaption></figure>
-<p>Four installers wrote back (1.2% of delivered emails). Three asked us not to write again. One, Greenify Energy Savers in Utah, replied the day after our email: “Please tell me more.” We set up a demo on their own website the next day, and their site is where we found the rebate and office-address problems described above. We followed up on November 28 and are still waiting for their verdict.</p>
-<p><b>Update, November 30:</b> On the day we finished this report we sent 53 more first emails, this time to installers we found in public state records of solar rebates and permits, plus 55 follow-ups. About two hours later Oregon Solar &amp; Battery, a small installer in Rogue River, Oregon, answered: “Yes, I would be interested.” We built a demo on its website the same afternoon. Two interested installers out of 416 emails is still a weak channel, but it is the first sign that who we write to matters as much as what we write.</p>
-<p>Our landing page had 71 visitors and 141 page views by November 25, but nobody clicked “Get a demo”. The instant demo went live only on November 28, after that count.</p>
+<p>Two companies so far. Between November 15 and 30 we sent 416 individually addressed emails to US solar and HVAC installers. 396 were delivered, and 336 follow-ups went out.</p>
+<figure><img src="report-img/funnel.jpg" alt="Funnel: 416 emails sent, 396 delivered, 336 follow-ups, 6 replies, 2 interested, 2 live demos, 0 paying customers" loading="lazy"><figcaption>Figure 5: 416 emails, two interested installers, no paying customer yet.</figcaption></figure>
+<p>Six installers replied in person. Four asked us not to write again. Greenify Energy Savers in Utah replied the day after our email: “Please tell me more.” We built a demo on its website the next day; it is the site where we found the rebate and address problems above. Greenify has not answered our follow-up of November 28. Oregon Solar &amp; Battery replied two hours after our email on November 30: “Yes, I would be interested.” Its demo and dashboard went out the same afternoon; its verdict is open as we submit.</p>
+<p>The landing page had 153 visitors and 271 page views between November 16 and 30. 91 visitors came through the links in our emails and 21 from Google. None of them asked for a pilot or tried the instant demo, which went live on November 28.</p>
 <h3>What the numbers tell us</h3>
-<p>One interested reply in 344 delivered emails (0.3%) says more about our pitch and channel than about the product. Our best guesses:</p>
 <ul>
-  <li><b>We pitched the wrong benefit.</b> “Answers at 9 pm” is our view. An installer thinks in quotes and in what each lead costs. The pitch should be “more quotes from the visitors you already have”.</li>
-  <li><b>Installers already get many offers.</b> Chat tools, lead services and AI tools all compete for the same inbox, and an email from students is easy to ignore. Ironically, AI is part of why: everyone can now send 363 polished emails.</li>
-  <li><b>Cold email reaches almost no one.</b> The one positive reply came from a company that already had a chat window on its site, so the problem was familiar to them.</li>
+  <li><b>The product is not the bottleneck.</b> Two interested replies from 396 delivered emails (0.5%) say more about our pitch and channel than about the assistant.</li>
+  <li><b>The list matters.</b> Our first 363 addresses came from OpenStreetMap and an online installer directory. The last 53 came from public records of who actually installs solar (state rebate programs, a city permit database). The faster and clearer yes came from that second list.</li>
+  <li><b>We pitched the wrong benefit.</b> “Answers at 9 pm” is our view. Installers think in quotes and in cost per lead; the pitch should be “more quotes from the visitors you already have”.</li>
+  <li><b>Clicks are not interest.</b> 91 installers opened our page and none tried the demo. An email from students is one of many offers in their inbox.</li>
 </ul>
-<p>A path to customers would start with a free pilot on one installer's site, counting quote requests before and after. After that we'd try a monthly subscription per installer, or partner with the marketing agencies that run websites for dozens of installers at once. Paying customers would also need Gemini's paid tier: on the free tier, Google may use the conversations to improve its products, which we couldn't promise a customer's visitors.</p>
+<p>Next: turn Oregon Solar &amp; Battery into a free pilot on its live website and count quote requests before and after. Then a monthly subscription per installer, or a partnership with marketing agencies that run websites for many installers. Paying customers would need Gemini's paid tier: on the free tier Google may use conversations to improve its products.</p>
 
 <h2>5. Words of wisdom</h2>
 <ul>
-  <li><b>Talk to customers before you build.</b> With an AI coding agent we had a working product after ten days of work spread over five weeks. Finding one interested company took 363 emails. We did it in the wrong order.</li>
-  <li><b>Write the hard test questions first.</b> Every demo handles the easy questions. Ours failed on an expired deadline and an address that appeared on only one page.</li>
-  <li><b>Start on free tiers.</b> Hosting, database, email, AI model: each has a free tier that was enough to build, test and demo a real product.</li>
-  <li><b>The AI writes the code; you still make the decisions.</b> What to build and where to draw the line were always our calls. We chose not to get around websites that block automated visitors, and to have the assistant send people to the team rather than guess about a rebate.</li>
-  <li><b>Check the AI's work, especially when it looks finished.</b> The screenshot with the expired tax credit looked perfect. It was also wrong.</li>
+  <li><b>Talk to customers before you build.</b> The product took 12 working days. Two interested companies took 416 emails. We did it in the wrong order.</li>
+  <li><b>Expect a jagged frontier.</b> Mollick's term from class proved literal. Claude wrote a crawler in an afternoon, then failed to notice that a tax credit had expired. You find the edge only by testing on real data.</li>
+  <li><b>Write the hard test questions first.</b> Every demo handles easy questions. Ours failed on an expired deadline and an address that appeared on one page only.</li>
+  <li><b>Stay the human in the loop.</b> The AI wrote the code and the emails; we approved every send and set the limits, for example not to get around websites that block automated visitors.</li>
+  <li><b>Start on free tiers.</b> Hosting, database, email and the AI model all had free tiers big enough to build, test and demo a real product.</li>
+  <li><b>Check finished-looking work.</b> The screenshot with the expired tax credit looked perfect and was wrong.</li>
 </ul>
 
 <h2>6. Our topic: is Europe falling behind in AI?</h2>
-<p>We are European students studying in South Carolina, and every layer of our product is American. Anthropic's Claude wrote the code, Google's Gemini writes the answers, and Render, Supabase, Netlify, Resend and GitHub run everything else. We never compared European alternatives such as Mistral. We simply took the tools everyone uses, and those happen to be American.</p>
-<p>The product itself started in Europe. Our first target was German energy installers. We moved to the US because the market is bigger and we were here. That says something too: when it came to finding customers, we went to the larger market, just as many European startups do.</p>
-<p>Europe does have strong AI companies, such as Mistral in France and DeepL in Germany, but the leading models, cloud platforms and developer tools are concentrated in the US. Regulation is less of a barrier than people think. For a website assistant like ours, the EU AI Act mainly requires telling visitors they are talking to an AI, which our widget already does. The heavier work would be data protection under the GDPR.</p>
-<p>Where Europe is still strong is industry: machine builders, automation suppliers like Siemens, and decades of manufacturing know-how. That advantage isn't safe either: KUKA, Germany's best-known robot maker, has been majority-owned by China's Midea since 2017. Our project points to where Europe could compete. The general-purpose model is becoming something anyone can rent, and the value lies in knowing one industry well. For Europe it could be manufacturing, if it combines that knowledge with AI before others do.</p>
-<blockquote>If the model is a commodity, deep knowledge is the moat. Europe has plenty of it. It just has to bring it to AI.</blockquote>
+<p>We are European students in South Carolina, and every layer of our product is American: Anthropic's Claude wrote the code, Google's Gemini writes the answers, and Render, Supabase, Netlify, Resend and GitHub run the rest. We never compared European alternatives such as Mistral. We used the default tools, and the defaults are American. The product started with German energy installers as the target market; we moved it to the US because the market is bigger and we were here, as many European startups do.</p>
+<p>Regulation was not the obstacle. For an assistant like ours the EU AI Act mainly requires telling visitors that they are talking to an AI, which our widget does; the GDPR would mean more work on data protection. The gap is in models, cloud platforms and developer tools, which are concentrated in the US. Europe's strength is industry: machine builders, automation suppliers like Siemens and decades of manufacturing know-how. That is not safe either: KUKA, Germany's best-known robot maker, has been majority-owned by China's Midea since 2017.</p>
+<p>Our project suggests where Europe can compete. The general-purpose model is becoming a rented commodity; the value lies in knowing one industry well. Europe has that knowledge in manufacturing and needs to bring it to AI before others do.</p>
 
-<h2>Try it yourself</h2>
+<h2>Everything public</h2>
 <ul>
-  <li><a href="/">Landing page with instant demo</a>: type any installer's web address.</li>
+  <li><a href="/">Landing page with instant demo</a>: enter any installer's web address.</li>
   <li><a href="https://site-chatbot-4d1l.onrender.com/demo/greenifyenergysavers-com?position=left">Demo on Greenify's website</a></li>
-  <li><a href="https://site-chatbot-4d1l.onrender.com/demo/sunrun-com">Demo on Sunrun's website</a></li>
+  <li><a href="https://site-chatbot-4d1l.onrender.com/demo/oregonsolarbattery-com">Demo on Oregon Solar &amp; Battery's website</a></li>
+  <li><a href="https://site-chatbot-4d1l.onrender.com/demo/sunrun-com">Demo on Sunrun's website</a> (class presentation)</li>
+  <li><a href="https://euphonious-churros-1bbf25.netlify.app">German test website with the assistant built in</a></li>
   <li><a href="https://github.com/lennartfielhauer-code/badm">Source code on GitHub</a></li>
 </ul>
-<p class="note">How this report was written: Claude drafted it from our code, our email campaign and our notes. A second, independent Claude instance then checked every claim against the data and found real mistakes, including a screenshot that presented an expired tax credit as current. We edited the result. The PDF version we submitted also contains a personal reflection, written by us without AI.</p>
+<p class="note">How this report was written: Claude drafted it from our code, our email data and our notes. A second Claude instance checked every claim against the data and caught real errors, among them a screenshot showing an expired tax credit as current. We edited the result. The PDF we submitted also contains a personal reflection, written by us without AI.</p>
 </main>
 
 <footer><div class="wrap">Athenika · BADM 305 final project · Free tiers mean daily limits: if the assistant says it is unavailable, try again later.</div></footer>
