@@ -3,7 +3,7 @@
   "url": "https://www.sunrun.com",
   "status": "ready",
   "pages": 50,
-  "updated": 1796064858.8892498,
+  "updated": 1796669905.7529213,
   "theme": {
     "primary": "#1f2647",
     "text_on_primary": "#ffffff",
@@ -13,7 +13,7 @@
     "name": "Sunrun",
     "lang": "en"
   },
-  "chunks": 366,
+  "chunks": 406,
   "blocked_by_robots": 0,
   "crawl_delay": 0.0,
   "suggestions": {

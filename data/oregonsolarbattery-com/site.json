@@ -2,8 +2,8 @@
   "id": "oregonsolarbattery-com",
   "url": "https://oregonsolarbattery.com",
   "status": "ready",
-  "pages": 31,
-  "updated": 1796066264.04427,
+  "pages": 37,
+  "updated": 1796669890.4208167,
   "max_pages": 60,
   "theme": {
     "primary": "#fd7508",
@@ -14,7 +14,7 @@
     "name": "Oregon Solar & Battery",
     "lang": "en"
   },
-  "chunks": 121,
+  "chunks": 123,
   "blocked_by_robots": 0,
   "crawl_delay": 0.0,
   "suggestions": {
